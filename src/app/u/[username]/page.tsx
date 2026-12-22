@@ -6,7 +6,7 @@ import { ArrowRight, Clock, Lock, Target } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { ShareProfileButton } from "@/components/ShareProfileButton";
 import { Avatar, Pill, ProgressBar } from "@/components/ui";
-import { supabaseServer } from "@/lib/supabase/server";
+import { currentUser, supabaseServer } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { formatTime, nameOf } from "@/lib/utils";
 import type { Goal, Profile } from "@/lib/types";
@@ -41,7 +41,7 @@ export default async function PublicProfile({ params }: { params: Promise<{ user
   const res = await load((await params).username);
   if (!res) notFound();
   const { supabase, person } = res;
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await currentUser(supabase);
   const isMe = user?.id === person.id;
   const sections = person.section_visibility ?? {};
   const showGoals = sections.goals === "public";

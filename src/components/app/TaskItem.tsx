@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { addDays, format, parseISO } from "date-fns";
 import {
   Archive, CalendarClock, Check, Copy, GripVertical, ListChecks, MoreHorizontal, Pencil, Repeat, Trash2, UserPlus, Users,
@@ -24,7 +24,7 @@ export function useTaskActions(onChange: () => void) {
     const { error } = await p;
     if (error) { toast.error(errorMessage(error)); return false; }
     if (ok) toast.success(ok, undo ? { label: "Undo", onClick: async () => { await undo(); onChange(); } } : undefined);
-    onChange();
+    onChange(); // refresh in the background; the UI has already updated optimistically where it can
     return true;
   }
 
@@ -66,25 +66,35 @@ export function TaskItem({ occ, onChange, draggable, onDragStart, showDate, comp
   const [reschedule, setReschedule] = useState(false);
   const [invite, setInvite] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  const [busy, setBusy] = useState(false);
+  // Optimistic state: the tick and subtask checks change the moment you tap, then sync in the background.
+  const [done, setDone] = useState(occ.done);
+  useEffect(() => setDone(occ.done), [occ.done]);
+  const [subDoneMap, setSubDoneMap] = useState<Record<string, boolean>>({});
+  useEffect(() => setSubDoneMap({}), [occ.task.subtasks]);
   const t = occ.task;
   const cat = categoryStyle(t.category);
   const subs = t.subtasks ?? [];
-  const subDone = subs.filter((s) => s.done).length;
+  const isSubDone = (s: { id: string; done: boolean }) => subDoneMap[s.id] ?? s.done;
+  const subDone = subs.filter(isSubDone).length;
 
   return (
-    <div className={cn("group flex items-start gap-2.5 rounded-xl px-2 py-1.5 transition hover:bg-cream-2/70", busy && "opacity-60")}
+    <div className="group flex items-start gap-2.5 rounded-xl px-2 py-1.5 transition hover:bg-cream-2/70"
       draggable={draggable} onDragStart={onDragStart}>
       {draggable && <GripVertical className="mt-1 size-4 shrink-0 cursor-grab text-ink-muted/50 opacity-0 transition group-hover:opacity-100" aria-hidden />}
-      <button role="checkbox" aria-checked={occ.done} aria-label={`${occ.done ? "Mark not done" : "Complete"}: ${t.title}`}
-        onClick={async () => { setBusy(true); await a.toggle(occ); setBusy(false); }}
-        className={cn("mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border-[1.5px] transition",
-          occ.done ? "border-terracotta bg-terracotta text-white" : "border-line-strong bg-white hover:border-terracotta")}>
-        {occ.done && <Check className="size-3.5" strokeWidth={3} />}
+      <button role="checkbox" aria-checked={done} aria-label={`${done ? "Mark not done" : "Complete"}: ${t.title}`}
+        onClick={async () => {
+          const was = done;
+          setDone(!was);
+          const ok = await a.toggle({ ...occ, done: was });
+          if (!ok) setDone(was);
+        }}
+        className={cn("mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border-[1.5px] transition active:scale-90",
+          done ? "border-terracotta bg-terracotta text-white" : "border-line-strong bg-white hover:border-terracotta")}>
+        {done && <Check className="size-3.5" strokeWidth={3} />}
       </button>
       <div className="min-w-0 flex-1">
         <button className="block w-full text-left" onClick={() => subs.length ? setExpanded((x) => !x) : a.edit(t)}>
-          <span className={cn("text-[15px] leading-snug", occ.done ? "text-ink-muted line-through" : "text-ink")}>{t.title}</span>
+          <span className={cn("text-[15px] leading-snug transition-colors", done ? "text-ink-muted line-through" : "text-ink")}>{t.title}</span>
           {!compact && (
             <span className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-ink-muted">
               <span className="flex items-center gap-1"><span className={cn("size-1.5 rounded-full", cat.dot)} />{cat.label}</span>
@@ -101,8 +111,13 @@ export function TaskItem({ occ, onChange, draggable, onDragStart, showDate, comp
           <ul className="mt-1.5 space-y-1 border-l border-line pl-3">
             {subs.sort((x, y) => x.position - y.position).map((s) => (
               <li key={s.id} className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={s.done} onChange={(e) => a.toggleSubtask(s.id, e.target.checked)} className="size-3.5 accent-[var(--color-terracotta)]" aria-label={s.title} />
-                <span className={cn(s.done && "text-ink-muted line-through")}>{s.title}</span>
+                <input type="checkbox" checked={isSubDone(s)} className="size-3.5 accent-[var(--color-terracotta)]" aria-label={s.title}
+                  onChange={async (e) => {
+                    const v = e.target.checked;
+                    setSubDoneMap((m) => ({ ...m, [s.id]: v }));
+                    if (!(await a.toggleSubtask(s.id, v))) setSubDoneMap((m) => ({ ...m, [s.id]: !v }));
+                  }} />
+                <span className={cn(isSubDone(s) && "text-ink-muted line-through")}>{s.title}</span>
               </li>
             ))}
           </ul>
@@ -113,7 +128,7 @@ export function TaskItem({ occ, onChange, draggable, onDragStart, showDate, comp
           <MoreHorizontal className="size-4" />
         </button>
       )} items={[
-        { label: occ.done ? "Mark not done" : "Complete", icon: Check, onSelect: () => a.toggle(occ) },
+        { label: done ? "Mark not done" : "Complete", icon: Check, onSelect: async () => { const was = done; setDone(!was); if (!(await a.toggle({ ...occ, done: was }))) setDone(was); } },
         { label: "Edit", icon: Pencil, onSelect: () => a.edit(t) },
         { label: "Duplicate", icon: Copy, onSelect: () => a.duplicate(t) },
         { label: "Reschedule", icon: CalendarClock, onSelect: () => setReschedule(true) },

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Bell, Calendar, ChevronDown, Compass, Folder, Home, Layers, LogOut, Menu as MenuIcon, Plus, Search, Settings, Target, User, Users, X,
@@ -15,6 +15,12 @@ import { useApp } from "./AppContext";
 import { CreateMenuButton, CreateModals } from "./CreateMenu";
 import { SpaceDialog } from "./SpaceDialog";
 import { SPACE_BG, SPACE_ICON } from "./spaceStyle";
+
+/** Small spinner shown inside a sidebar link while its page loads. */
+function PendingHint() {
+  const { pending } = useLinkStatus();
+  return <span aria-hidden className={cn("ml-auto size-3.5 rounded-full border-2 border-terracotta/30 border-t-terracotta transition-opacity", pending ? "animate-spin opacity-100" : "opacity-0")} />;
+}
 
 const NAV = [
   { href: "/today", label: "Today", icon: Home },
@@ -39,6 +45,7 @@ function Sidebar({ onNavigate, pendingRequests }: { onNavigate?: () => void; pen
               active ? "bg-peach font-medium text-terracotta-dark" : "text-ink-soft hover:bg-cream-2 hover:text-ink")}>
             <n.icon className="size-[19px]" strokeWidth={1.8} />{n.label}
             {n.href === "/friends" && pendingRequests > 0 && <span className="ml-auto rounded-full bg-terracotta px-1.5 text-xs text-white">{pendingRequests}</span>}
+            <PendingHint />
           </Link>
         );
       })}

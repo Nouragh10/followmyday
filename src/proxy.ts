@@ -24,7 +24,9 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  const { data: { user } } = await supabase.auth.getUser();
+  // getClaims() verifies the session token locally (no Auth round trip) and refreshes it when needed.
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims?.sub ? data.claims : null;
 
   if (isApp && !user) {
     const login = new URL("/login", request.url);
