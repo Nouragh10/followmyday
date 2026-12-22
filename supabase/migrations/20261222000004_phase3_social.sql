@@ -171,3 +171,6 @@ grant execute on function public.create_circle(text, text, uuid[]), public.invit
   public.respond_circle_invite(uuid, boolean), public.remove_from_circle(uuid, uuid), public.my_threads(),
   public.mark_thread_read(uuid), public.circle_thread(uuid), public.challenge_circle(uuid) to authenticated;
 revoke execute on function public.on_circle_checkin() from public, anon, authenticated;
+
+-- Make the API see the new functions straight away.
+notify pgrst, 'reload schema';
