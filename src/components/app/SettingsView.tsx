@@ -186,6 +186,13 @@ function PrivacySection() {
   return (
     <div className="space-y-8">
       <H title="Privacy" body="Your planner is private by default. These rules are enforced by the database, not just this screen." />
+      <div className="flex items-start justify-between gap-4 rounded-2xl border border-line p-4">
+        <div>
+          <p className="font-medium">List me in Discover</p>
+          <p className="text-sm text-ink-muted">Show your profile under Discover → Creators so people can find and follow you. Your planner items still follow their own visibility.</p>
+        </div>
+        <Toggle label="List me in Discover" checked={sections.discover === "public"} onChange={(v) => setSections({ ...sections, discover: v ? "public" : "only_me" })} />
+      </div>
       <Field label="Default visibility for new items" hint="You can still change it on each task, event, goal or habit."><VisibilityPicker value={def} onChange={setDef} /></Field>
       <div>
         <p className="mb-1 text-sm font-medium">Profile sections</p>

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Bookmark, Clock, Compass, Copy, Search } from "lucide-react";
+import { Bookmark, Check, Clock, Compass, Copy, Search, UserPlus, Users } from "lucide-react";
 import { Avatar, Button, Chip, EmptyState, ErrorState, Input, Modal, Pill, Skeleton, Tabs, useToast } from "@/components/ui";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { getProfilesClient } from "@/lib/clientQueries";
@@ -62,7 +62,7 @@ export function DiscoverView() {
     if (error) { toast.error(errorMessage(error)); load(); } else toast.success(on ? "Removed from saved" : "Saved");
   }
 
-  const comingSoon = tab === "templates" || tab === "goals" || tab === "habits" || tab === "creators";
+  const comingSoon = tab === "templates" || tab === "goals" || tab === "habits";
 
   return (
     <div className="mx-auto max-w-[1400px]">
@@ -80,8 +80,9 @@ export function DiscoverView() {
         {CATS.map((c) => <Chip key={c} active={cat === c} onClick={() => setCat(cat === c ? null : c)} className="shrink-0">{c}</Chip>)}
       </div>
 
-      {comingSoon ? (
-        <EmptyState icon={Compass} title="Coming in the next phase" body="Public templates, goals, habits and creator profiles will appear here. Routines are live now." action={<Button variant="soft" onClick={() => setTab("routines")}>Browse routines</Button>} />
+      {tab === "for_you" && !q && <CreatorsStrip cat={cat} onSeeAll={() => setTab("creators")} />}
+      {tab === "creators" ? <CreatorsGrid cat={cat} q={q} /> : comingSoon ? (
+        <EmptyState icon={Compass} title="Coming in the next phase" body="Public templates, goals and habits will appear here. Routines and creators are live now." action={<Button variant="soft" onClick={() => setTab("routines")}>Browse routines</Button>} />
       ) : error ? <ErrorState message={error} onRetry={load} /> : rows === null ? (
         <div className="columns-1 gap-5 sm:columns-2 lg:columns-3 xl:columns-4">{[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="mb-5 h-64 break-inside-avoid" />)}</div>
       ) : rows.length === 0 ? (
@@ -150,5 +151,100 @@ function RoutineModal({ r, by, saved, onSave, onClose }: { r: Routine; by?: Mini
       ))}</ol>
       <p className="mt-4 text-xs text-ink-muted">The full “Use This Routine” planner (pick dates, times and which steps to import) is coming in the next phase.</p>
     </Modal>
+  );
+}
+
+/* ------------------------------------------------------------- Creators */
+
+/** People who chose to be listed in Discover (Settings → Privacy), or who share sections of their profile publicly. */
+const DISCOVERABLE = [
+  "section_visibility->>discover.eq.public", "section_visibility->>planner.eq.public",
+  "section_visibility->>goals.eq.public", "section_visibility->>habits.eq.public",
+].join(",");
+type Creator = MiniProfile & { bio: string | null; interests: string[] };
+
+function useCreators(cat: string | null, limit: number) {
+  const { profile, version } = useApp();
+  const [rows, setRows] = useState<Creator[] | null>(null);
+  const [following, setFollowing] = useState<Set<string>>(new Set());
+  const [error, setError] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    const sb = supabaseBrowser();
+    let query = sb.from("profiles").select("id,username,display_name,avatar_url,bio,interests")
+      .not("username", "is", null).not("onboarded_at", "is", null).or(DISCOVERABLE).order("created_at", { ascending: false }).limit(limit);
+    if (cat) query = query.contains("interests", [cat]);
+    const [{ data, error }, f] = await Promise.all([query, sb.from("follows").select("following_id").eq("follower_id", profile.id)]);
+    if (error) return setError(error.message);
+    setRows((data as Creator[]) ?? []);
+    setFollowing(new Set((f.data ?? []).map((x) => x.following_id)));
+  }, [cat, limit, profile.id]);
+  useEffect(() => { load(); }, [load, version]);
+  return { rows, following, setFollowing, error, reload: load };
+}
+
+function FollowButton({ person, following, setFollowing }: { person: Creator; following: Set<string>; setFollowing: (fn: (s: Set<string>) => Set<string>) => void }) {
+  const { profile } = useApp();
+  const toast = useToast();
+  if (person.id === profile.id) return <Pill className="bg-peach text-terracotta-dark">You</Pill>;
+  const on = following.has(person.id);
+  async function toggle() {
+    setFollowing((s) => { const n = new Set(s); if (on) n.delete(person.id); else n.add(person.id); return n; });
+    const sb = supabaseBrowser();
+    const { error } = on
+      ? await sb.from("follows").delete().eq("follower_id", profile.id).eq("following_id", person.id)
+      : await sb.from("follows").insert({ follower_id: profile.id, following_id: person.id });
+    if (error) {
+      toast.error(errorMessage(error));
+      setFollowing((s) => { const n = new Set(s); if (on) n.add(person.id); else n.delete(person.id); return n; });
+    }
+  }
+  return (
+    <Button size="sm" variant={on ? "secondary" : "primary"} onClick={toggle}>
+      {on ? <><Check className="size-4" />Following</> : <><UserPlus className="size-4" />Follow</>}
+    </Button>
+  );
+}
+
+function CreatorCard({ c, following, setFollowing }: { c: Creator; following: Set<string>; setFollowing: (fn: (s: Set<string>) => Set<string>) => void }) {
+  return (
+    <article className="flex flex-col items-center rounded-[var(--radius-card)] border border-line bg-white/70 p-5 text-center shadow-[var(--shadow-soft)]">
+      <Link href={`/friends/${c.username}`} className="flex flex-col items-center">
+        <Avatar src={c.avatar_url} name={nameOf(c)} size={72} />
+        <p className="mt-3 font-semibold hover:text-terracotta">{nameOf(c)}</p>
+        <p className="text-sm text-ink-muted">@{c.username}</p>
+      </Link>
+      {c.bio && <p className="mt-2 line-clamp-2 text-sm text-ink-soft">{c.bio}</p>}
+      {c.interests.length > 0 && <div className="mt-2 flex flex-wrap justify-center gap-1">{c.interests.slice(0, 3).map((t, j) => <Pill key={t} className={TAG[j % 3]}>{t}</Pill>)}</div>}
+      <div className="mt-4"><FollowButton person={c} following={following} setFollowing={setFollowing} /></div>
+    </article>
+  );
+}
+
+function CreatorsGrid({ cat, q }: { cat: string | null; q: string }) {
+  const { rows, following, setFollowing, error, reload } = useCreators(cat, 60);
+  const term = q.trim().toLowerCase();
+  const shown = (rows ?? []).filter((c) => !term || nameOf(c).toLowerCase().includes(term) || c.username?.toLowerCase().includes(term) || c.bio?.toLowerCase().includes(term));
+  if (error) return <ErrorState message={error} onRetry={reload} />;
+  if (!rows) return <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-56" />)}</div>;
+  if (!shown.length) return (
+    <EmptyState icon={Users} title={term || cat ? "No creators match" : "No creators listed yet"}
+      body={<>People appear here when they turn on <Link href="/settings?section=privacy" className="text-terracotta hover:underline">List me in Discover</Link> in their privacy settings.</>} />
+  );
+  return <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{shown.map((c) => <CreatorCard key={c.id} c={c} following={following} setFollowing={setFollowing} />)}</div>;
+}
+
+function CreatorsStrip({ cat, onSeeAll }: { cat: string | null; onSeeAll: () => void }) {
+  const { rows, following, setFollowing } = useCreators(cat, 8);
+  if (!rows?.length) return null;
+  return (
+    <section className="mb-8">
+      <div className="mb-3 flex items-center justify-between">
+        <h2 className="font-sans text-lg font-semibold">Creators to follow</h2>
+        <button onClick={onSeeAll} className="text-sm font-medium text-terracotta hover:underline">See all</button>
+      </div>
+      <div className="scrollbar-thin flex gap-4 overflow-x-auto pb-2">
+        {rows.map((c) => <div key={c.id} className="w-56 shrink-0"><CreatorCard c={c} following={following} setFollowing={setFollowing} /></div>)}
+      </div>
+    </section>
   );
 }
