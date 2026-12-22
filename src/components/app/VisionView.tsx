@@ -1,6 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { closestCenter, DndContext, DragOverlay, KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
+import { arrayMove, rectSortingStrategy, SortableContext, sortableKeyboardCoordinates, useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, ImageIcon, ImagePlus, Lock, Maximize2, Minimize2, MoreHorizontal, Pencil, Plus, Quote, Target, Trash2 } from "lucide-react";
@@ -38,6 +41,13 @@ export function VisionView() {
   const [adding, setAdding] = useState<null | "image" | "quote" | "goal">(null);
   const [editing, setEditing] = useState<Item | null>(null);
   const [renaming, setRenaming] = useState(false);
+  const [dragId, setDragId] = useState<string | null>(null);
+  // Mouse: drag after moving 6px, so clicks still work. Touch: press and hold, so the page can still scroll.
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
   const creating = useRef<PromiseLike<{ data: Board | null; error: { message: string } | null }> | null>(null);
 
   const load = useCallback(async () => {
@@ -88,18 +98,19 @@ export function VisionView() {
     const { error } = await sb.from("vision_items").update(patch).eq("id", i.id);
     if (error) { toast.error(errorMessage(error)); load(); }
   }
-  async function move(i: Item, dir: -1 | 1) {
-    const list = items!;
-    const idx = list.findIndex((x) => x.id === i.id);
-    const other = list[idx + dir];
-    if (!other) return;
-    const next = [...list];
-    next[idx] = { ...other, y: i.y }; next[idx + dir] = { ...i, y: other.y };
-    if (i.y === other.y) { next[idx].y = i.y; next[idx + dir].y = i.y + dir; }
+  /** Put the piece at `from` into position `to`, then save the new order. */
+  async function moveTo(from: number, to: number) {
+    if (!items || to < 0 || to >= items.length || from === to) return;
+    const next = arrayMove(items, from, to).map((x, k) => ({ ...x, y: k + 1 }));
+    const changed = next.filter((x) => items.find((o) => o.id === x.id)?.y !== x.y);
     setItems(next);
-    const [a, b] = [next[idx], next[idx + dir]];
-    const r = await Promise.all([sb.from("vision_items").update({ y: a.y }).eq("id", a.id), sb.from("vision_items").update({ y: b.y }).eq("id", b.id)]);
-    if (r.some((x) => x.error)) { toast.error("Couldn't reorder. Try again."); load(); }
+    const r = await Promise.all(changed.map((x) => sb.from("vision_items").update({ y: x.y }).eq("id", x.id)));
+    if (r.some((x) => x.error)) { toast.error("Couldn't save the new order. Try again."); load(); }
+  }
+  function onDragEnd(e: DragEndEvent) {
+    setDragId(null);
+    if (!items || !e.over || e.active.id === e.over.id) return;
+    moveTo(items.findIndex((x) => x.id === e.active.id), items.findIndex((x) => x.id === e.over!.id));
   }
   async function remove(i: Item) {
     setItems((is) => is!.filter((x) => x.id !== i.id));
@@ -133,50 +144,39 @@ export function VisionView() {
           body="Pin photos of places and moments you want, words that keep you going, and the goals you're working toward."
           action={addMenu("Add your first piece")} />
       ) : (
-        <div className="columns-2 gap-3 sm:gap-4 lg:columns-3">
-          {items.map((i, idx) => {
-            const goal = i.kind === "goal" ? goals.find((g) => g.id === i.linked_goal_id) : null;
-            const big = i.w > 1;
-            const menu = (
-              <Menu align="right" trigger={(p) => <button {...p} aria-label="Item actions" className="grid size-8 place-items-center rounded-full bg-white/85 text-ink shadow-sm backdrop-blur hover:bg-white"><MoreHorizontal className="size-4" /></button>}
-                items={[
-                  ...(i.kind !== "goal" ? [{ label: i.kind === "image" ? "Edit caption" : "Edit", icon: Pencil, onSelect: () => setEditing(i) }] : []),
-                  { label: big ? "Make smaller" : "Make bigger", icon: big ? Minimize2 : Maximize2, onSelect: () => update(i, { w: big ? 1 : 2 }) },
-                  { label: "Move earlier", icon: ArrowUp, onSelect: () => move(i, -1), disabled: idx === 0 },
-                  { label: "Move later", icon: ArrowDown, onSelect: () => move(i, 1), disabled: idx === items.length - 1 },
-                  "divider",
-                  { label: "Remove", icon: Trash2, danger: true, onSelect: () => remove(i) },
-                ]} />
-            );
-            return (
-              <figure key={i.id} className="group relative mb-3 break-inside-avoid overflow-hidden rounded-[1.25rem] border border-line bg-white/70 shadow-[var(--shadow-soft)] sm:mb-4">
-                <div className="absolute top-2 right-2 z-10 opacity-100 transition sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">{menu}</div>
-                {i.kind === "image" ? (
-                  <>
-                    <div className={cn("relative bg-cream-2", big ? "h-72 sm:h-96" : "h-40 sm:h-56")}>
-                      {srcOf(i) ? <Image src={srcOf(i)!} alt={i.content ?? ""} fill className="object-cover" sizes="(max-width:1024px) 50vw, 33vw" unoptimized={!i.image_url?.startsWith("/images/")} />
-                        : <Skeleton className="absolute inset-0 rounded-none" />}
-                    </div>
-                    {i.content && <figcaption className="px-3.5 py-2.5 text-sm text-ink-soft">{i.content}</figcaption>}
-                  </>
-                ) : i.kind === "goal" ? (
-                  <Link href="/goals" className={cn("flex flex-col p-4 sm:p-5", big && "min-h-56")}>
-                    <span className="mb-3 grid size-10 place-items-center rounded-xl bg-peach text-terracotta"><Target className="size-5" /></span>
-                    <span className="text-xs font-medium tracking-wide text-ink-muted uppercase">Goal</span>
-                    <span className={cn("font-serif leading-tight", big ? "text-2xl" : "text-lg")}>{goal?.title ?? "A goal you deleted"}</span>
-                    {goal && <><ProgressBar value={goalProgress(goal)} className="mt-3" /><span className="mt-1 text-xs text-ink-muted">{Math.round(goalProgress(goal) * 100)}% there</span></>}
-                  </Link>
-                ) : (
-                  <blockquote className={cn("flex items-center p-5 sm:p-6", QUOTE_BG[idx % QUOTE_BG.length], big ? "min-h-56" : "min-h-32")}>
-                    <p className={cn("font-serif leading-snug whitespace-pre-wrap", big ? "text-2xl sm:text-3xl" : "text-lg sm:text-xl")}>{i.content}</p>
-                  </blockquote>
-                )}
-              </figure>
-            );
-          })}
-        </div>
+        <>
+          <p className="mb-3 hidden text-xs text-ink-muted sm:block">Drag any piece to move it. Use the ••• menu to resize or remove it.</p>
+          <p className="mb-3 text-xs text-ink-muted sm:hidden">Press and hold a piece, then drag to move it.</p>
+          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={(e) => setDragId(String(e.active.id))} onDragCancel={() => setDragId(null)} onDragEnd={onDragEnd}>
+            <SortableContext items={items.map((i) => i.id)} strategy={rectSortingStrategy}>
+              <div className="grid grid-flow-dense auto-rows-[11rem] grid-cols-2 gap-3 sm:auto-rows-[13rem] sm:gap-4 lg:grid-cols-3">
+                {items.map((i, idx) => (
+                  <SortableCard key={i.id} item={i} dragging={dragId === i.id}>
+                    <Card item={i} src={srcOf(i)} goal={i.kind === "goal" ? goals.find((g) => g.id === i.linked_goal_id) : null}
+                      menu={(
+                        <Menu align="right" trigger={(p) => (
+                          <button {...p} aria-label="Item actions"
+                            className="grid size-8 place-items-center rounded-full bg-white/90 text-ink shadow-sm backdrop-blur hover:bg-white"><MoreHorizontal className="size-4" /></button>
+                        )} items={[
+                          ...(i.kind !== "goal" ? [{ label: i.kind === "image" ? "Edit caption" : "Edit", icon: Pencil, onSelect: () => setEditing(i) }] : []),
+                          { label: i.w > 1 ? "Make smaller" : "Make bigger", icon: i.w > 1 ? Minimize2 : Maximize2, onSelect: () => update(i, { w: i.w > 1 ? 1 : 2 }) },
+                          { label: "Move earlier", icon: ArrowUp, onSelect: () => moveTo(idx, idx - 1), disabled: idx === 0 },
+                          { label: "Move later", icon: ArrowDown, onSelect: () => moveTo(idx, idx + 1), disabled: idx === items.length - 1 },
+                          "divider",
+                          { label: "Remove", icon: Trash2, danger: true, onSelect: () => remove(i) },
+                        ]} />
+                      )} />
+                  </SortableCard>
+                ))}
+              </div>
+            </SortableContext>
+            <DragOverlay>{dragId && (() => {
+              const idx = items.findIndex((x) => x.id === dragId); const i = items[idx];
+              return i ? <div className="h-full rotate-2 cursor-grabbing opacity-95 shadow-[var(--shadow-lift)]"><Card item={i} src={srcOf(i)} goal={goals.find((g) => g.id === i.linked_goal_id)} /></div> : null;
+            })()}</DragOverlay>
+          </DndContext>
+        </>
       )}
-
       {adding === "image" && <AddPhoto onClose={() => setAdding(null)} onAdd={(image_url, content) => { setAdding(null); add({ kind: "image", image_url, content }); }} />}
       {adding === "quote" && <TextDialog title="Add words" onClose={() => setAdding(null)} onSave={(content) => { setAdding(null); add({ kind: "quote", content }); }} />}
       {adding === "goal" && <PickGoal goals={goals.filter((g) => !items.some((i) => i.linked_goal_id === g.id))} onClose={() => setAdding(null)}
@@ -269,5 +269,48 @@ function PickGoal({ goals, onClose, onPick }: { goals: Goal[]; onClose: () => vo
         </ul>
       )}
     </Modal>
+  );
+}
+
+/** Wraps a piece so it can be dragged. Big pieces take two columns and two rows. */
+function SortableCard({ item, dragging, children }: { item: Item; dragging: boolean; children: React.ReactNode }) {
+  const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: item.id });
+  return (
+    <div ref={setNodeRef} {...attributes} {...listeners} aria-roledescription="Movable piece"
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      className={cn("relative h-full cursor-grab touch-manipulation rounded-[1.25rem] outline-none focus-within:z-30 hover:z-20 focus-visible:ring-2 focus-visible:ring-terracotta",
+        item.w > 1 && "col-span-2 row-span-2", dragging && "opacity-30")}>
+      {children}
+    </div>
+  );
+}
+
+/** One piece on the board. The ••• menu sits outside the clipped area so it never gets cut off. */
+function Card({ item: i, src, goal, menu }: { item: Item; src: string | null; goal?: Goal | null; menu?: React.ReactNode }) {
+  const big = i.w > 1;
+  return (
+    <figure className="group relative h-full">
+      <div className="h-full overflow-hidden rounded-[1.25rem] border border-line bg-white/70 shadow-[var(--shadow-soft)]">
+        {i.kind === "image" ? (
+          <div className="relative h-full bg-cream-2">
+            {src ? <Image src={src} alt={i.content ?? ""} fill draggable={false} className="pointer-events-none object-cover select-none" sizes={big ? "(max-width:1024px) 100vw, 66vw" : "(max-width:1024px) 50vw, 33vw"} unoptimized={!i.image_url?.startsWith("/images/")} />
+              : <Skeleton className="absolute inset-0 rounded-none" />}
+            {i.content && <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/70 to-transparent px-3.5 pt-8 pb-2.5 text-sm font-medium text-white">{i.content}</figcaption>}
+          </div>
+        ) : i.kind === "goal" ? (
+          <div className="flex h-full flex-col justify-end p-4 sm:p-5">
+            <span className="mb-auto grid size-10 place-items-center rounded-xl bg-peach text-terracotta"><Target className="size-5" /></span>
+            <span className="text-xs font-medium tracking-wide text-ink-muted uppercase">Goal</span>
+            <Link href="/goals" draggable={false} onKeyDown={(e) => e.stopPropagation()} className={cn("font-serif leading-tight hover:text-terracotta", big ? "text-3xl" : "text-lg sm:text-xl")}>{goal?.title ?? "A goal you deleted"}</Link>
+            {goal && <><ProgressBar value={goalProgress(goal)} className="mt-3" /><span className="mt-1 text-xs text-ink-muted">{Math.round(goalProgress(goal) * 100)}% there</span></>}
+          </div>
+        ) : (
+          <blockquote className={cn("flex h-full items-center p-5 sm:p-6", QUOTE_BG[[...i.id].reduce((n, ch) => n + ch.charCodeAt(0), 0) % QUOTE_BG.length])}>
+            <p className={cn("line-clamp-6 font-serif leading-snug whitespace-pre-wrap", big ? "text-2xl sm:text-4xl" : "text-lg sm:text-xl")}>{i.content}</p>
+          </blockquote>
+        )}
+      </div>
+      {menu && <div onKeyDown={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} className="absolute top-2 right-2 z-10 opacity-100 transition sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">{menu}</div>}
+    </figure>
   );
 }
