@@ -11,6 +11,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { cn, errorMessage, minToTime, timeToMin, toDateKey } from "@/lib/utils";
 import type { Habit, Priority, Recurrence, Task, Visibility } from "@/lib/types";
 import { useApp, type CreateKind } from "./AppContext";
+import { UseRoutineDialog, type RoutineForUse } from "./UseRoutineDialog";
 import {
   CategoryPicker, FriendPicker, GoalSelect, ListEditor, RecurrenceEditor, ReminderPicker, SpaceSelect, saveGrants,
 } from "./formParts";
@@ -550,6 +551,7 @@ function RoutineForm({ onClose }: FormProps) {
   const [addToPlanner, setAddToPlanner] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [useAfter, setUseAfter] = useState<RoutineForUse | null>(null);
   const total = steps.reduce((s, x) => s + (x.title.trim() ? x.duration : 0), 0);
 
   async function save() {
@@ -567,19 +569,19 @@ function RoutineForm({ onClose }: FormProps) {
       const rows = valid.map((s, i) => { const row = { routine_id: r.id, title: s.title.trim(), start_offset_min: offset, duration_min: s.duration, position: i }; offset += s.duration; return row; });
       const { error: e2 } = await sb.from("routine_steps").insert(rows);
       if (e2) throw e2;
+      refresh();
       if (addToPlanner) {
-        const base = timeToMin(startTime) ?? 420;
-        const today = toDateKey(new Date());
-        const { error: e3 } = await sb.from("tasks").insert(rows.map((s) => ({
-          title: s.title, date: today, start_time: minToTime(base + s.start_offset_min), end_time: minToTime(base + s.start_offset_min + s.duration_min),
-          category: "personal", recurrence: { freq: "daily", interval: 1 }, visibility: "only_me",
-        })));
-        if (e3) throw e3;
+        // Let the person choose the start date, times, steps and repeat before anything lands in the planner.
+        toast.success("Routine saved. Now choose when to add it.");
+        setUseAfter({ id: r.id, title: title.trim(), start_time: startTime, categories, routine_steps: rows });
+        return;
       }
-      toast.success(addToPlanner ? "Routine saved and added to your days" : "Routine saved");
-      refresh(); onClose();
+      toast.success("Routine saved");
+      onClose();
     } catch (e) { toast.error(errorMessage(e)); } finally { setSaving(false); }
   }
+
+  if (useAfter) return <UseRoutineDialog routine={useAfter} onClose={onClose} />;
 
   return (
     <Modal open onClose={onClose} title="New routine" size="lg" description="A sequence of steps you repeat. Share it to Discover by making it public."
@@ -609,7 +611,7 @@ function RoutineForm({ onClose }: FormProps) {
           ))}</div>
         </Field>
         <VisibilityField value={visibility} onChange={setVisibility} grants={[]} setGrants={() => {}} />
-        <label className="flex items-center gap-3 text-sm"><Toggle checked={addToPlanner} onChange={setAddToPlanner} label="Add to my planner" />Add these steps to my planner every day, starting today</label>
+        <label className="flex items-center gap-3 text-sm"><Toggle checked={addToPlanner} onChange={setAddToPlanner} label="Add to my planner" />Add it to my planner next (you’ll pick the date, times and repeat)</label>
       </div>
     </Modal>
   );
