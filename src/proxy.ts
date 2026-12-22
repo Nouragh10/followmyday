@@ -7,7 +7,7 @@ const APP_PREFIXES = ["/today", "/calendar", "/friends", "/discover", "/goals", 
 /** Refreshes the Supabase session cookie and guards app routes. */
 export async function proxy(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const isApp = APP_PREFIXES.some((p) => request.nextUrl.pathname.startsWith(p));
   if (!url || !key) {
     return isApp ? NextResponse.redirect(new URL("/setup", request.url)) : NextResponse.next();

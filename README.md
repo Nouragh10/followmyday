@@ -86,7 +86,7 @@ Fill in:
 
 ```
 NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon key>
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<anon key>
 SUPABASE_SERVICE_ROLE_KEY=<service role key>   # server only, never prefix with NEXT_PUBLIC_
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
 ```

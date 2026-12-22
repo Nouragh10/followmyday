@@ -8,7 +8,7 @@ export function SetupNotice() {
       <h1 className="text-3xl font-semibold">Connect Supabase to continue</h1>
       <p className="mt-3 text-ink-soft">
         Accounts, planners and friends are stored in Supabase. Add <code className="rounded bg-cream-2 px-1">NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
-        <code className="rounded bg-cream-2 px-1">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> to <code className="rounded bg-cream-2 px-1">.env.local</code>, run the migrations, and restart the server.
+        <code className="rounded bg-cream-2 px-1">NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</code> to <code className="rounded bg-cream-2 px-1">.env.local</code>, run the migrations, and restart the server.
       </p>
       <Link href="/setup" className="mt-6 inline-flex rounded-xl bg-terracotta px-4 py-2.5 font-medium text-white hover:bg-terracotta-dark">See setup steps</Link>
     </div>
