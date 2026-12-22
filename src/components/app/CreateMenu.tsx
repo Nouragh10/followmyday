@@ -12,6 +12,8 @@ import { cn, errorMessage, minToTime, timeToMin, toDateKey } from "@/lib/utils";
 import type { Habit, Priority, Recurrence, Task, Visibility } from "@/lib/types";
 import { useApp, type CreateKind } from "./AppContext";
 import { UseRoutineDialog, type RoutineForUse } from "./UseRoutineDialog";
+import { DeleteItemDialog } from "./DeleteItemDialog";
+import { Trash2 } from "lucide-react";
 import {
   CategoryPicker, FriendPicker, GoalSelect, ListEditor, RecurrenceEditor, ReminderPicker, SpaceSelect, saveGrants,
 } from "./formParts";
@@ -90,6 +92,7 @@ export function TaskForm({ onClose, defaults, edit }: FormProps & { edit?: Task 
   const [visibility, setVisibility] = useState<Visibility>(edit?.visibility ?? profile.default_visibility);
   const [grants, setGrants] = useGrants("task", edit?.id);
   const [invite, setInvite] = useState<string[]>((defaults.invite as string[]) ?? []);
+  const [deleting, setDeleting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
 
@@ -156,7 +159,11 @@ export function TaskForm({ onClose, defaults, edit }: FormProps & { edit?: Task 
 
   return (
     <Modal open onClose={onClose} title={edit ? "Edit task" : "New task"} size="lg"
-      footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button onClick={save} loading={saving}>{edit ? "Save changes" : "Create task"}</Button></>}>
+      footer={<>
+        {edit && <Button variant="ghost" className="mr-auto text-danger hover:bg-[#FBEAE7] hover:text-danger" onClick={() => setDeleting(true)}><Trash2 className="size-4" />Delete</Button>}
+        <Button variant="ghost" onClick={onClose}>Cancel</Button><Button onClick={save} loading={saving}>{edit ? "Save changes" : "Create task"}</Button></>}>
+      {deleting && edit && <DeleteItemDialog kind="task" id={edit.id} title={edit.title} recurrence={edit.recurrence} date={(defaults.occurrence as string) ?? edit.date}
+        onClose={() => setDeleting(false)} onDeleted={() => { refresh(); onClose(); }} />}
       <div className="space-y-5">
         <Field label="Task name" htmlFor="t-title" error={errors.title}>
           <Input id="t-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Finish CS assignment" maxLength={200} aria-invalid={!!errors.title} />
@@ -211,6 +218,7 @@ function EventForm({ onClose, defaults, editId }: FormProps & { editId?: string 
   const [reminders, setReminders] = useState<{ minutes_before: number }[]>([{ minutes_before: 15 }]);
   const [visibility, setVisibility] = useState<Visibility>(profile.default_visibility);
   const [grants, setGrants] = useGrants("event", editId);
+  const [deleting, setDeleting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
 
@@ -251,7 +259,11 @@ function EventForm({ onClose, defaults, editId }: FormProps & { editId?: string 
 
   return (
     <Modal open onClose={onClose} title={editId ? "Edit event" : "New event"} size="lg"
-      footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button onClick={save} loading={saving} disabled={!loaded}>{editId ? "Save changes" : "Create event"}</Button></>}>
+      footer={<>
+        {editId && <Button variant="ghost" className="mr-auto text-danger hover:bg-[#FBEAE7] hover:text-danger" onClick={() => setDeleting(true)} disabled={!loaded}><Trash2 className="size-4" />Delete</Button>}
+        <Button variant="ghost" onClick={onClose}>Cancel</Button><Button onClick={save} loading={saving} disabled={!loaded}>{editId ? "Save changes" : "Create event"}</Button></>}>
+      {deleting && editId && <DeleteItemDialog kind="event" id={editId} title={title} recurrence={recurrence} date={(defaults.occurrence as string) ?? date}
+        onClose={() => setDeleting(false)} onDeleted={() => { refresh(); onClose(); }} />}
       <div className="space-y-5">
         <Field label="Event name" htmlFor="e-title" error={errors.title}><Input id="e-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Brunch with friends" /></Field>
         <div className="grid gap-4 sm:grid-cols-[1fr_auto]">

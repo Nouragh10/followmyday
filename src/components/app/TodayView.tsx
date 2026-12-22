@@ -109,8 +109,8 @@ export function TodayView() {
                   <DayTimeline tasks={todays} events={events} height={620} startHour={7}
                     onDropTask={dropOnTimeline}
                     onSlotClick={(m) => openCreate({ kind: "task", defaults: { date: toDateKey(day), start_time: minToTime(m), end_time: minToTime(m + 60) } })}
-                    onTaskClick={(o) => actions.edit(o.task)}
-                    onEventClick={(e) => openCreate({ kind: "event", editId: e.event.id })} />
+                    onTaskClick={(o) => actions.edit(o.task, o.date)}
+                    onEventClick={(e) => openCreate({ kind: "event", editId: e.event.id, defaults: { occurrence: e.date } })} />
                 )}
                 <p className="mt-2 px-2 text-xs text-ink-muted">Tip: drag a task onto the timeline to schedule it, or drag a block to move it.</p>
               </div>
@@ -200,7 +200,7 @@ export function TodayView() {
                     const c = categoryStyle(e.event.category);
                     return (
                       <li key={e.key}>
-                        <button onClick={() => openCreate({ kind: "event", editId: e.event.id })} className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-cream-2/70">
+                        <button onClick={() => openCreate({ kind: "event", editId: e.event.id, defaults: { occurrence: e.date } })} className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-cream-2/70">
                           <span className={cn("grid w-11 shrink-0 place-items-center rounded-lg py-1 text-center leading-tight", c.bg)}>
                             <span className="text-[10px] uppercase text-ink-soft">{format(new Date(e.date + "T12:00"), "EEE")}</span>
                             <span className="font-serif text-lg">{format(new Date(e.date + "T12:00"), "d")}</span>

@@ -146,7 +146,7 @@ export function CalendarView() {
       ) : (
         <TimeGrid days={view === "day" ? [anchor] : days} tasks={tasks} events={events} busy={busy} onDrop={onDrop}
           onSlotClick={(day, m) => openCreate({ kind: "event", defaults: { date: day, start_time: minToTime(m), end_time: minToTime(m + 60) } })}
-          onTask={(o) => actions.edit(o.task)} onEvent={(e) => openCreate({ kind: "event", editId: e.event.id })} />
+          onTask={(o) => actions.edit(o.task, o.date)} onEvent={(e) => openCreate({ kind: "event", editId: e.event.id, defaults: { occurrence: e.date } })} />
       )}
 
       <Modal open={overlayOpen} onClose={() => setOverlayOpen(false)} title="Overlay friends’ calendars" size="sm"
@@ -297,8 +297,8 @@ function MonthGrid({ anchor, days, tasks, events, onDrop, onDayClick }: {
         {days.map((d) => {
           const key = toDateKey(d);
           const items = [
-            ...events.filter((e) => e.date === key).map((e) => ({ k: e.key, title: e.event.title, cat: e.event.category, time: e.event.all_day ? "" : formatTime(minToTime(e.startMin)), drag: e.event.recurrence ? null : `event:${e.event.id}`, open: () => openCreate({ kind: "event", editId: e.event.id }), done: false })),
-            ...tasks.filter((o) => o.date === key).map((o) => ({ k: o.key, title: o.task.title, cat: o.task.category, time: o.task.start_time ? formatTime(o.task.start_time) : "", drag: o.task.recurrence ? null : `task:${o.task.id}`, open: () => openCreate({ kind: "task", editTask: o.task }), done: o.done })),
+            ...events.filter((e) => e.date === key).map((e) => ({ k: e.key, title: e.event.title, cat: e.event.category, time: e.event.all_day ? "" : formatTime(minToTime(e.startMin)), drag: e.event.recurrence ? null : `event:${e.event.id}`, open: () => openCreate({ kind: "event", editId: e.event.id, defaults: { occurrence: e.date } }), done: false })),
+            ...tasks.filter((o) => o.date === key).map((o) => ({ k: o.key, title: o.task.title, cat: o.task.category, time: o.task.start_time ? formatTime(o.task.start_time) : "", drag: o.task.recurrence ? null : `task:${o.task.id}`, open: () => openCreate({ kind: "task", editTask: o.task, defaults: { occurrence: o.date } }), done: o.done })),
           ];
           return (
             <div key={key} className={cn("min-h-28 border-r border-b border-line/70 p-1.5 transition", !isSameMonth(d, anchor) && "bg-cream-2/40", over === key && "bg-peach-soft")}

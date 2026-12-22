@@ -5,13 +5,14 @@ import { addDays, format, parseISO } from "date-fns";
 import {
   Archive, CalendarClock, Check, Copy, GripVertical, ListChecks, MoreHorizontal, Pencil, Repeat, Trash2, UserPlus, Users,
 } from "lucide-react";
-import { Button, ConfirmDialog, Field, Input, Menu, Modal, useToast } from "@/components/ui";
+import { Button, Field, Input, Menu, Modal, useToast } from "@/components/ui";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { categoryStyle } from "@/lib/constants";
 import { cn, errorMessage, formatTime } from "@/lib/utils";
 import type { TaskOccurrence } from "@/lib/planner";
 import type { Task } from "@/lib/types";
 import { useApp } from "./AppContext";
+import { DeleteItemDialog } from "./DeleteItemDialog";
 import { FriendPicker } from "./formParts";
 
 /** Shared mutations for tasks. Every call goes through RLS as the signed-in user. */
@@ -37,7 +38,7 @@ export function useTaskActions(onChange: () => void) {
       }
       return run(sb.from("tasks").update({ status: o.done ? "todo" : "done" }).eq("id", o.task.id));
     },
-    edit: (t: Task) => openCreate({ kind: "task", editTask: t }),
+    edit: (t: Task, date?: string) => openCreate({ kind: "task", editTask: t, defaults: date ? { occurrence: date } : {} }),
     move: (t: Task, patch: Partial<Pick<Task, "date" | "start_time" | "end_time" | "position">>, msg?: string) =>
       run(sb.from("tasks").update(patch).eq("id", t.id), msg),
     duplicate: async (t: Task) => {
@@ -93,7 +94,7 @@ export function TaskItem({ occ, onChange, draggable, onDragStart, showDate, comp
         {done && <Check className="size-3.5" strokeWidth={3} />}
       </button>
       <div className="min-w-0 flex-1">
-        <button className="block w-full text-left" onClick={() => subs.length ? setExpanded((x) => !x) : a.edit(t)}>
+        <button className="block w-full text-left" onClick={() => subs.length ? setExpanded((x) => !x) : a.edit(t, occ.date)}>
           <span className={cn("text-[15px] leading-snug transition-colors", done ? "text-ink-muted line-through" : "text-ink")}>{t.title}</span>
           {!compact && (
             <span className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-ink-muted">
@@ -129,7 +130,7 @@ export function TaskItem({ occ, onChange, draggable, onDragStart, showDate, comp
         </button>
       )} items={[
         { label: done ? "Mark not done" : "Complete", icon: Check, onSelect: async () => { const was = done; setDone(!was); if (!(await a.toggle({ ...occ, done: was }))) setDone(was); } },
-        { label: "Edit", icon: Pencil, onSelect: () => a.edit(t) },
+        { label: "Edit", icon: Pencil, onSelect: () => a.edit(t, occ.date) },
         { label: "Duplicate", icon: Copy, onSelect: () => a.duplicate(t) },
         { label: "Reschedule", icon: CalendarClock, onSelect: () => setReschedule(true) },
         { label: "Do it with a friend", icon: UserPlus, onSelect: () => setInvite(true) },
@@ -137,9 +138,8 @@ export function TaskItem({ occ, onChange, draggable, onDragStart, showDate, comp
         { label: "Archive", icon: Archive, onSelect: () => a.archive(t) },
         { label: "Delete", icon: Trash2, danger: true, onSelect: () => setConfirm(true) },
       ]} />
-      <ConfirmDialog open={confirm} onClose={() => setConfirm(false)} danger confirmLabel="Delete task" title="Delete this task?"
-        body={<>“{t.title}”{t.recurrence ? " and all of its repeats" : ""} will be permanently deleted. You can archive it instead if you might need it later.</>}
-        onConfirm={async () => { setConfirm(false); await a.remove(t); }} />
+      {confirm && <DeleteItemDialog kind="task" id={t.id} title={t.title} recurrence={t.recurrence} date={occ.date}
+        onClose={() => setConfirm(false)} onDeleted={() => { setConfirm(false); onChange(); }} />}
       {reschedule && <RescheduleDialog task={t} onClose={() => setReschedule(false)} onDone={onChange} />}
       {invite && <InviteDialog task={t} onClose={() => setInvite(false)} onDone={() => { toast.success("Invitation sent"); onChange(); }} />}
     </div>

@@ -1,4 +1,4 @@
-import { differenceInCalendarDays, differenceInCalendarMonths, getDay, parseISO } from "date-fns";
+import { differenceInCalendarDays, differenceInCalendarMonths, format, getDay, parseISO } from "date-fns";
 import type { Recurrence } from "./types";
 
 /** Does a dated item with this recurrence rule occur on `day`? */
@@ -9,6 +9,7 @@ export function occursOn(startDate: string | null, rule: Recurrence | null, day:
   if (!rule) return diff === 0;
   if (diff < 0) return false;
   if (rule.until && differenceInCalendarDays(day, parseISO(rule.until)) > 0) return false;
+  if (rule.exdates?.includes(format(day, "yyyy-MM-dd"))) return false;
   const interval = Math.max(1, rule.interval ?? 1);
   switch (rule.freq) {
     case "daily":

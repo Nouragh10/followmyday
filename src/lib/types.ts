@@ -7,6 +7,7 @@ export interface Recurrence {
   interval?: number;
   byweekday?: number[]; // 0 = Sunday
   until?: string | null; // yyyy-mm-dd
+  exdates?: string[]; // single days removed from the series (yyyy-mm-dd)
 }
 
 export interface Profile {
