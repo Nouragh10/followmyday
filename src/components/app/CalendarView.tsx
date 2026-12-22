@@ -30,6 +30,9 @@ export function CalendarView() {
   const anchor = params.get("date") ? parseISO(params.get("date")!) : new Date();
 
   const [cats, setCats] = useState<string[]>(CATEGORIES.map((c) => c.id));
+  useEffect(() => {
+    if (!params.get("view") && window.innerWidth < 640) nav({ view: "day" });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [showTasks, setShowTasks] = useState(true);
   const [showEvents, setShowEvents] = useState(true);
   const [overlayIds, setOverlayIds] = useState<string[]>([]);
@@ -107,7 +110,7 @@ export function CalendarView() {
   return (
     <div className="mx-auto max-w-[1400px]">
       <div className="mb-5 flex flex-wrap items-center gap-3">
-        <h1 className="mr-2 text-4xl font-semibold">Calendar</h1>
+        <h1 className="mr-2 text-3xl font-semibold sm:text-4xl">Calendar</h1>
         <Tabs size="sm" value={view} onChange={(v) => nav({ view: v })} tabs={[{ id: "day", label: "Day" }, { id: "week", label: "Week" }, { id: "month", label: "Month" }]} />
         <div className="flex items-center gap-1">
           <IconButton label="Previous" onClick={() => step(-1)}><ChevronLeft className="size-5" /></IconButton>
@@ -181,6 +184,8 @@ function TimeGrid({ days, tasks, events, busy, onDrop, onSlotClick, onTask, onEv
 
   return (
     <div className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-white/70">
+     <div className="overflow-x-auto">
+     <div className={cn(days.length > 1 && "min-w-[720px] sm:min-w-0")}>
       <div className="grid border-b border-line" style={{ gridTemplateColumns: `3.5rem repeat(${days.length}, minmax(0,1fr))` }}>
         <div />
         {days.map((d) => (
@@ -264,6 +269,8 @@ function TimeGrid({ days, tasks, events, busy, onDrop, onSlotClick, onTask, onEv
           })}
         </div>
       </div>
+     </div>
+     </div>
     </div>
   );
 }
@@ -301,12 +308,15 @@ function MonthGrid({ anchor, days, tasks, events, onDrop, onDayClick }: {
             ...tasks.filter((o) => o.date === key).map((o) => ({ k: o.key, title: o.task.title, cat: o.task.category, time: o.task.start_time ? formatTime(o.task.start_time) : "", drag: o.task.recurrence ? null : `task:${o.task.id}`, open: () => openCreate({ kind: "task", editTask: o.task, defaults: { occurrence: o.date } }), done: o.done })),
           ];
           return (
-            <div key={key} className={cn("min-h-28 border-r border-b border-line/70 p-1.5 transition", !isSameMonth(d, anchor) && "bg-cream-2/40", over === key && "bg-peach-soft")}
+            <div key={key} className={cn("min-h-16 border-r border-b border-line/70 p-1 transition sm:min-h-28 sm:p-1.5", !isSameMonth(d, anchor) && "bg-cream-2/40", over === key && "bg-peach-soft")}
               onDragOver={(e) => { e.preventDefault(); setOver(key); }} onDragLeave={() => setOver(null)}
               onDrop={(e) => { e.preventDefault(); setOver(null); const p = e.dataTransfer.getData(DRAG); if (p) onDrop(p, key); }}>
-              <button onClick={() => onDayClick(d)} className={cn("mb-1 grid size-7 place-items-center rounded-full text-sm hover:bg-cream-2",
+              <button onClick={() => onDayClick(d)} className={cn("mb-1 grid size-7 place-items-center rounded-full text-[13px] hover:bg-cream-2 sm:text-sm",
                 isSameDay(d, new Date()) && "bg-terracotta text-white hover:bg-terracotta-dark", !isSameMonth(d, anchor) && "text-ink-muted")}>{format(d, "d")}</button>
-              <div className="space-y-0.5">
+              <button onClick={() => onDayClick(d)} aria-label={`${items.length} items on ${format(d, "MMMM d")}`} className="flex flex-wrap gap-1 px-1 sm:hidden">
+                {items.slice(0, 6).map((it) => <span key={it.k} className={cn("size-1.5 rounded-full", categoryStyle(it.cat).dot, it.done && "opacity-40")} />)}
+              </button>
+              <div className="hidden space-y-0.5 sm:block">
                 {items.slice(0, 3).map((it) => (
                   <button key={it.k} draggable={!!it.drag} onDragStart={(e) => it.drag && e.dataTransfer.setData(DRAG, it.drag)} onClick={it.open}
                     className={cn("block w-full truncate rounded-md px-1.5 py-0.5 text-left text-[11px]", categoryStyle(it.cat).bg, it.done && "line-through opacity-60")}>

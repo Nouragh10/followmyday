@@ -98,10 +98,10 @@ export function Tabs<T extends string>({ tabs, value, onChange, className, size 
   tabs: { id: T; label: React.ReactNode }[]; value: T; onChange: (v: T) => void; className?: string; size?: "sm" | "md";
 }) {
   return (
-    <div role="tablist" className={cn("inline-flex flex-wrap gap-1 rounded-2xl bg-cream-2/80 p-1", className)}>
+    <div role="tablist" className={cn("scrollbar-none inline-flex max-w-full gap-1 overflow-x-auto rounded-2xl bg-cream-2/80 p-1", className)}>
       {tabs.map((t) => (
         <button key={t.id} role="tab" aria-selected={value === t.id} onClick={() => onChange(t.id)}
-          className={cn("rounded-xl font-medium transition", size === "sm" ? "px-3 py-1 text-sm" : "px-4 py-1.5 text-[15px]",
+          className={cn("shrink-0 rounded-xl font-medium whitespace-nowrap transition", size === "sm" ? "px-3 py-1 text-sm" : "px-4 py-1.5 text-[15px]",
             value === t.id ? "bg-peach text-terracotta-dark shadow-sm" : "text-ink-soft hover:text-ink")}>
           {t.label}
         </button>
@@ -227,10 +227,10 @@ export function ConfirmDialog({ open, onClose, onConfirm, title, body, confirmLa
 }
 
 /* ------------------------------------------------------------------- Menu */
-export function Menu({ trigger, items, align = "right" }: {
+export function Menu({ trigger, items, align = "right", side = "bottom" }: {
   trigger: (props: { onClick: () => void; "aria-expanded": boolean; "aria-haspopup": "menu" }) => React.ReactNode;
   items: ({ label: string; icon?: React.ElementType; onSelect: () => void; danger?: boolean; disabled?: boolean } | "divider")[];
-  align?: "left" | "right";
+  align?: "left" | "right" | "center"; side?: "bottom" | "top";
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -245,7 +245,8 @@ export function Menu({ trigger, items, align = "right" }: {
     <div ref={ref} className="relative">
       {trigger({ onClick: () => setOpen((o) => !o), "aria-expanded": open, "aria-haspopup": "menu" })}
       {open && (
-        <div role="menu" className={cn("animate-pop absolute z-40 mt-1 min-w-48 rounded-2xl border border-line bg-white p-1.5 shadow-[var(--shadow-lift)]", align === "right" ? "right-0" : "left-0")}>
+        <div role="menu" className={cn("animate-pop absolute z-40 min-w-48 rounded-2xl border border-line bg-white p-1.5 shadow-[var(--shadow-lift)]",
+          side === "top" ? "bottom-full mb-3" : "mt-1", align === "right" ? "right-0" : align === "center" ? "left-1/2 -translate-x-1/2" : "left-0")}>
           {items.map((it, i) => it === "divider" ? <div key={i} className="my-1 h-px bg-line" /> : (
             <button key={it.label} role="menuitem" disabled={it.disabled} onClick={() => { setOpen(false); it.onSelect(); }}
               className={cn("flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm transition disabled:opacity-40",

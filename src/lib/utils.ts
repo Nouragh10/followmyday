@@ -1,7 +1,11 @@
 import clsx, { type ClassValue } from "clsx";
+import { extendTailwindMerge } from "tailwind-merge";
 import { format, parseISO } from "date-fns";
 
-export const cn = (...c: ClassValue[]) => clsx(c);
+// Later classes win (e.g. "hidden" overrides a component's default "inline-flex").
+// Our custom font-size-free palette names (text-ink, text-terracotta…) are colors, not sizes.
+const twMerge = extendTailwindMerge({});
+export const cn = (...c: ClassValue[]) => twMerge(clsx(c));
 
 export const toDateKey = (d: Date) => format(d, "yyyy-MM-dd");
 export const fromDateKey = (s: string) => parseISO(s);

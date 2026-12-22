@@ -81,7 +81,7 @@ export function TaskItem({ occ, onChange, draggable, onDragStart, showDate, comp
   return (
     <div className="group flex items-start gap-2.5 rounded-xl px-2 py-1.5 transition hover:bg-cream-2/70"
       draggable={draggable} onDragStart={onDragStart}>
-      {draggable && <GripVertical className="mt-1 size-4 shrink-0 cursor-grab text-ink-muted/50 opacity-0 transition group-hover:opacity-100" aria-hidden />}
+      {draggable !== undefined && <GripVertical className={cn("mt-1 hidden size-4 shrink-0 cursor-grab text-ink-muted/50 opacity-0 transition group-hover:opacity-100 sm:block", !draggable && "invisible")} aria-hidden />}
       <button role="checkbox" aria-checked={done} aria-label={`${done ? "Mark not done" : "Complete"}: ${t.title}`}
         onClick={async () => {
           const was = done;

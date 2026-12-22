@@ -8,7 +8,7 @@ export function Logo({ href = "/", className, compact }: { href?: string; classN
       <span className="grid size-9 place-items-center rounded-xl bg-peach-soft text-terracotta ring-1 ring-peach">
         <CalendarHeart className="size-5" strokeWidth={1.8} />
       </span>
-      {!compact && <span className="text-[19px] font-semibold tracking-tight">FollowMyDay<span className="text-ink-muted">.com</span></span>}
+      {!compact && <span className="text-[17px] font-semibold tracking-tight sm:text-[19px]">FollowMyDay<span className="text-ink-muted max-[400px]:hidden">.com</span></span>}
     </Link>
   );
 }

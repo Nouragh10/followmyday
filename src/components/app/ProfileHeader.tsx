@@ -17,19 +17,20 @@ export function ProfileHeader({ person, isMe, friendship, following, counts }: {
   const rel = relationOf(friendship, profile.id);
   return (
     <div className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-white/70">
-      <div className="relative h-40 bg-gradient-to-r from-peach via-[#F3D3BF] to-[#EFC3A8] sm:h-52">
+      <div className="relative h-28 bg-gradient-to-r from-peach via-[#F3D3BF] to-[#EFC3A8] sm:h-44">
         <Image src={person.cover_url || "/images/sunset.jpg"} alt="" fill className="object-cover" sizes="100vw" priority unoptimized={!!person.cover_url} />
       </div>
-      <div className="flex flex-wrap items-end gap-4 px-6 pb-5">
-        <Avatar src={person.avatar_url} name={nameOf(person)} size={112} className="-mt-14 ring-4" />
-        <div className="min-w-0 flex-1 pt-3">
-          <h1 className="text-3xl font-semibold">{nameOf(person)}</h1>
+      <div className="flex flex-col gap-3 px-5 pb-5 sm:flex-row sm:flex-wrap sm:items-end sm:gap-4 sm:px-6">
+        <Avatar src={person.avatar_url} name={nameOf(person)} size={96} className="-mt-12 ring-4 sm:hidden" />
+        <Avatar src={person.avatar_url} name={nameOf(person)} size={112} className="-mt-14 hidden ring-4 sm:inline-grid" />
+        <div className="min-w-0 flex-1 sm:pt-3">
+          <h1 className="text-2xl font-semibold sm:text-3xl">{nameOf(person)}</h1>
           <p className="text-ink-muted">@{person.username}{rel === "friends" && " · Friends"}</p>
           {person.bio && <p className="mt-1.5 max-w-xl text-ink-soft">{person.bio}</p>}
           <div className="mt-2 flex flex-wrap gap-4 text-sm text-ink-soft"><span><b className="text-ink">{counts.followers}</b> followers</span><span><b className="text-ink">{counts.following}</b> following</span></div>
           {person.interests.length > 0 && <div className="mt-2 flex flex-wrap gap-1.5">{person.interests.slice(0, 6).map((i) => <Pill key={i} className="bg-peach-soft text-terracotta-dark">{i}</Pill>)}</div>}
         </div>
-        <div className="pt-3">
+        <div className="sm:pt-3">
           {isMe ? (
             <div className="flex flex-wrap gap-2">
               <ShareProfileButton username={person.username!} name={nameOf(person)} />

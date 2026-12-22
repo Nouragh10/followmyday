@@ -74,7 +74,7 @@ export function RoutinesView() {
   return (
     <div className="mx-auto max-w-[1200px]">
       <div className="mb-6 flex flex-wrap items-center gap-3">
-        <h1 className="mr-2 text-4xl font-semibold">Routines</h1>
+        <h1 className="mr-2 text-3xl font-semibold sm:text-4xl">Routines</h1>
         <Tabs size="sm" value={tab} onChange={setTab} tabs={[
           { id: "mine", label: `My routines${mine?.length ? ` (${mine.length})` : ""}` },
           { id: "saved", label: `Saved${saved?.length ? ` (${saved.length})` : ""}` },

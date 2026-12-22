@@ -82,7 +82,7 @@ export function TodayView() {
     <div className="mx-auto max-w-[1400px]">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-4xl font-semibold">{greeting()}, {profile.display_name?.split(" ")[0] || profile.username} <span aria-hidden>👋</span></h1>
+          <h1 className="text-[1.75rem] leading-tight font-semibold sm:text-4xl">{greeting()}, {profile.display_name?.split(" ")[0] || profile.username} <span aria-hidden>👋</span></h1>
           <p className="mt-1 text-ink-soft">{view === "day" ? format(day, "EEEE, MMMM d") : `${format(weekStart, "MMM d")} – ${format(addDays(weekStart, 6), "MMM d")}`}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -99,7 +99,7 @@ export function TodayView() {
       {view === "week" ? (
         <WeekBoard weekStart={weekStart} loading={loading} occurrences={taskOccurrences(data, daysBetween(weekStart, addDays(weekStart, 6)))} reload={reload} />
       ) : (
-        <div className="grid gap-5 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,0.9fr)]">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,0.9fr)]">
           {show("timeline") && (
             <Card className="xl:row-span-2">
               <CardHeader title="Schedule" icon={<CalendarDays className="size-4 text-terracotta" />}

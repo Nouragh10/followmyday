@@ -58,6 +58,8 @@ h1, h2, h3, .font-serif { font-family: var(--font-serif); font-optical-sizing: a
   background-size: 800px 100%; animation: shimmer 1.4s infinite linear; border-radius: .75rem;
 }
 
+.scrollbar-none { scrollbar-width: none; }
+.scrollbar-none::-webkit-scrollbar { display: none; }
 .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
 .scrollbar-thin::-webkit-scrollbar-thumb { background: var(--color-line-strong); border-radius: 99px; }
 

@@ -30,7 +30,7 @@ const KINDS: { kind: CreateKind; label: string; icon: React.ElementType }[] = [
 export function CreateMenuButton({ className, round }: { className?: string; round?: boolean }) {
   const { openCreate } = useApp();
   return (
-    <Menu trigger={(p) => round ? (
+    <Menu side={round ? "top" : "bottom"} align={round ? "center" : "right"} trigger={(p) => round ? (
       <button {...p} aria-label="Create" className="-mt-6 grid size-14 place-items-center rounded-full bg-terracotta text-white shadow-[var(--shadow-lift)] ring-4 ring-cream"><Plus className="size-6" /></button>
     ) : (
       <Button {...p} size="sm" className={cn("h-9", className)}><Plus className="size-4" />New</Button>

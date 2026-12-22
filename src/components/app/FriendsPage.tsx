@@ -60,7 +60,7 @@ export function FriendsPage({ friendships, people, following, followers }: {
   return (
     <div className="mx-auto max-w-[1400px]">
       <div className="mb-5 flex flex-wrap items-center gap-3">
-        <h1 className="mr-2 text-4xl font-semibold">Friends</h1>
+        <h1 className="mr-2 text-3xl font-semibold sm:text-4xl">Friends</h1>
         <Tabs size="sm" value={tab} onChange={(t) => { setTab(t); setQ(""); }} tabs={[
           { id: "all", label: `All Friends${friends.length ? ` (${friends.length})` : ""}` },
           { id: "following", label: "Following" }, { id: "followers", label: "Followers" }, { id: "groups", label: "Groups" },

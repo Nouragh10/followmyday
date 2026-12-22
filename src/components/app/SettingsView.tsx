@@ -40,7 +40,7 @@ export function SettingsView({ email, prefs, blocked, canDelete }: { email: stri
 
   return (
     <div className="mx-auto max-w-5xl">
-      <h1 className="mb-6 text-4xl font-semibold">Settings</h1>
+      <h1 className="mb-6 text-3xl font-semibold sm:text-4xl">Settings</h1>
       <div className="grid gap-6 md:grid-cols-[220px_minmax(0,1fr)]">
         <nav aria-label="Settings" className="flex gap-1 overflow-x-auto md:flex-col">
           {SECTIONS.map((s) => (
@@ -199,9 +199,9 @@ function PrivacySection() {
         <p className="mb-3 text-xs text-ink-muted">Choose which sections of your profile others can open. Each item inside still follows its own visibility.</p>
         <ul className="divide-y divide-line rounded-2xl border border-line">
           {PROFILE_SECTIONS.map(([k, label]) => (
-            <li key={k} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+            <li key={k} className="flex items-center justify-between gap-3 px-4 py-3">
               <span>{label}</span>
-              <Select className="h-9 w-48 text-sm" value={sections[k] ?? "all_friends"} onChange={(e) => setSections({ ...sections, [k]: e.target.value as Visibility })} aria-label={`${label} visibility`}>
+              <Select className="h-9 w-40 text-sm sm:w-48" value={sections[k] ?? "all_friends"} onChange={(e) => setSections({ ...sections, [k]: e.target.value as Visibility })} aria-label={`${label} visibility`}>
                 {VISIBILITY_OPTIONS.filter((o) => o.id !== "selected_friends").map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
               </Select>
             </li>

@@ -80,9 +80,9 @@ export function NotificationsView({ items: initial, people, invites, requests }:
   return (
     <div className="mx-auto max-w-3xl">
       <div className="mb-5 flex flex-wrap items-center gap-3">
-        <h1 className="mr-2 text-4xl font-semibold">Notifications</h1>
+        <h1 className="mr-2 text-3xl font-semibold sm:text-4xl">Notifications</h1>
         <Tabs size="sm" value={tab} onChange={setTab} tabs={[{ id: "all", label: "All" }, { id: "unread", label: `Unread${unread ? ` (${unread})` : ""}` }]} />
-        <div className="ml-auto flex gap-2">
+        <div className="flex w-full gap-2 sm:ml-auto sm:w-auto">
           <Button variant="ghost" size="sm" onClick={markAll} disabled={!unread}><CheckCheck className="size-4" />Mark all read</Button>
           <Link href="/settings?section=notifications" className="inline-flex h-8 items-center gap-1.5 rounded-xl px-3 text-sm text-ink-soft hover:bg-cream-2"><Settings className="size-4" />Preferences</Link>
         </div>
@@ -95,7 +95,7 @@ export function NotificationsView({ items: initial, people, invites, requests }:
             {requests.map((r) => { const p = people[r.requester_id]; return (
               <li key={r.id} className="flex flex-wrap items-center gap-3 py-3">
                 <Avatar src={p?.avatar_url} name={nameOf(p)} size={40} />
-                <p className="flex-1 text-sm"><b>{nameOf(p)}</b> wants to be friends</p>
+                <p className="min-w-0 flex-1 basis-48 text-sm"><b>{nameOf(p)}</b> wants to be friends</p>
                 <Button size="sm" loading={busy === r.id} onClick={() => respondFriend(r.id, true)}><Check className="size-4" />Accept</Button>
                 <Button size="sm" variant="ghost" disabled={busy === r.id} onClick={() => respondFriend(r.id, false)}><X className="size-4" />Decline</Button>
               </li>
@@ -103,7 +103,7 @@ export function NotificationsView({ items: initial, people, invites, requests }:
             {invites.map((i) => { const p = people[i.creator_id]; return (
               <li key={i.activity_id} className="flex flex-wrap items-center gap-3 py-3">
                 <Avatar src={p?.avatar_url} name={nameOf(p)} size={40} />
-                <p className="flex-1 text-sm"><b>{nameOf(p)}</b> invited you to <b>“{i.title}”</b>{i.date && <span className="text-ink-muted"> · {i.date}{i.start_time && ` at ${formatTime(i.start_time)}`}</span>}</p>
+                <p className="min-w-0 flex-1 basis-48 text-sm"><b>{nameOf(p)}</b> invited you to <b>“{i.title}”</b>{i.date && <span className="text-ink-muted"> · {i.date}{i.start_time && ` at ${formatTime(i.start_time)}`}</span>}</p>
                 <Button size="sm" loading={busy === i.activity_id} onClick={() => respondInvite(i, true)}><Check className="size-4" />Join</Button>
                 <Button size="sm" variant="ghost" disabled={busy === i.activity_id} onClick={() => respondInvite(i, false)}>Decline</Button>
               </li>

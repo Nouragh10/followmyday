@@ -133,9 +133,9 @@ export function FriendPlanner({ friend, isFriend, sections: sectionsProp }: { fr
                   const header = tab === "week" && o.date !== lastDate ? (lastDate = o.date, <li key={`h-${o.date}`} className="pt-2 text-xs font-medium text-ink-muted">{format(new Date(o.date + "T12:00"), "EEEE, MMM d")}</li>) : null;
                   return [header, (
                     <li key={o.key} className="flex items-center gap-3">
-                      <span className="w-16 shrink-0 text-right text-xs text-ink-muted">{o.task.start_time ? formatTime(o.task.start_time) : "Anytime"}</span>
-                      <div className={cn("flex min-w-0 flex-1 items-center gap-2 rounded-xl border px-3 py-2", c.bg, c.border)}>
-                        <span className={cn("min-w-0 flex-1 truncate text-sm font-medium", o.done && "line-through opacity-60")}>{o.task.title}</span>
+                      <span className="w-14 shrink-0 text-right text-xs text-ink-muted sm:w-16">{o.task.start_time ? formatTime(o.task.start_time) : "Anytime"}</span>
+                      <div className={cn("flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1.5 rounded-xl border px-3 py-2", c.bg, c.border)}>
+                        <span className={cn("min-w-0 flex-1 basis-40 text-sm font-medium", o.done && "line-through opacity-60")}>{o.task.title}</span>
                         {o.done && <span className="text-xs text-sage-ink">Done</span>}
                         {o.task.recurrence && <Repeat className="size-3 text-ink-muted" />}
                         {!isMe && <>

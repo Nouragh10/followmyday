@@ -81,7 +81,7 @@ export function GoalsView() {
   return (
     <div className="mx-auto max-w-[1200px]">
       <div className="mb-6 flex flex-wrap items-center gap-3">
-        <h1 className="mr-2 text-4xl font-semibold">Goals & Habits</h1>
+        <h1 className="mr-2 text-3xl font-semibold sm:text-4xl">Goals & Habits</h1>
         <Tabs size="sm" value={tab} onChange={setTab} tabs={[{ id: "goals", label: "My Goals" }, { id: "habits", label: "My Habits" }, { id: "progress", label: "Progress" }, { id: "accountability", label: "Accountability" }]} />
         <div className="ml-auto flex gap-2">
           <Button variant="secondary" size="sm" onClick={() => openCreate({ kind: "habit" })}><Plus className="size-4" />New Habit</Button>

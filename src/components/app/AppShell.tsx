@@ -75,7 +75,7 @@ function Sidebar({ onNavigate, pendingRequests }: { onNavigate?: () => void; pen
   );
 }
 
-function GlobalSearch() {
+function GlobalSearch({ autoFocus }: { autoFocus?: boolean }) {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
@@ -109,11 +109,11 @@ function GlobalSearch() {
   const go = (href: string) => { setOpen(false); setQ(""); router.push(href); };
 
   return (
-    <div ref={box} className="relative w-full max-w-md">
+    <div ref={box} className="relative w-full sm:max-w-md">
       <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-ink-muted" />
       <input value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)}
         onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}
-        placeholder="Search FollowMyDay…" aria-label="Search"
+        placeholder="Search FollowMyDay…" aria-label="Search" autoFocus={autoFocus}
         className="h-10 w-full rounded-full border border-line bg-white/70 pr-4 pl-10 text-[15px] placeholder:text-ink-muted focus:border-terracotta/50 focus:bg-white focus:ring-4 focus:ring-peach/60 focus:outline-none" />
       {open && q.trim().length >= 2 && (
         <div className="animate-pop absolute top-12 z-40 w-full rounded-2xl border border-line bg-white p-2 shadow-[var(--shadow-lift)]">
@@ -160,7 +160,8 @@ export function AppShell({ children, unread, pendingRequests }: { children: Reac
   const router = useRouter();
   const pathname = usePathname();
   const [drawer, setDrawer] = useState(false);
-  useEffect(() => setDrawer(false), [pathname]);
+  const [searchOpen, setSearchOpen] = useState(false);
+  useEffect(() => { setDrawer(false); setSearchOpen(false); }, [pathname]);
 
   async function signOut() {
     await supabaseBrowser().auth.signOut();
@@ -174,8 +175,11 @@ export function AppShell({ children, unread, pendingRequests }: { children: Reac
       <header className="sticky top-0 z-30 border-b border-line bg-cream/90 backdrop-blur">
         <div className="flex h-16 items-center gap-3 px-4 lg:px-6">
           <button className="grid size-10 place-items-center rounded-full text-ink-soft hover:bg-cream-2 lg:hidden" onClick={() => setDrawer(true)} aria-label="Open menu"><MenuIcon className="size-5" /></button>
-          <div className="lg:w-[244px]"><Logo href="/today" className="hidden sm:inline-flex" /><Logo href="/today" compact className="sm:hidden" /></div>
-          <div className="flex flex-1 justify-center"><GlobalSearch /></div>
+          <div className="min-w-0 lg:w-[244px]"><Logo href="/today" /></div>
+          <div className="hidden flex-1 justify-center sm:flex"><GlobalSearch /></div>
+          <span className="flex-1 sm:hidden" />
+          <button className="grid size-10 place-items-center rounded-full text-ink-soft hover:bg-cream-2 sm:hidden" onClick={() => setSearchOpen((o) => !o)}
+            aria-label={searchOpen ? "Close search" : "Search"} aria-expanded={searchOpen}>{searchOpen ? <X className="size-5" /> : <Search className="size-5" />}</button>
           <CreateMenuButton className="hidden md:inline-flex" />
           <NotificationBell initialUnread={unread} />
           <Menu trigger={(p) => (
@@ -189,6 +193,7 @@ export function AppShell({ children, unread, pendingRequests }: { children: Reac
             { label: "Log out", icon: LogOut, onSelect: signOut },
           ]} />
         </div>
+        {searchOpen && <div className="border-t border-line px-4 py-3 sm:hidden"><GlobalSearch autoFocus /></div>}
       </header>
 
       <div className="flex">
@@ -204,7 +209,7 @@ export function AppShell({ children, unread, pendingRequests }: { children: Reac
             </div>
           </div>
         )}
-        <main id="main" className="min-w-0 flex-1 px-4 pt-6 pb-28 lg:px-8 lg:pb-12">{children}</main>
+        <main id="main" className="min-w-0 flex-1 px-4 pt-5 pb-28 sm:pt-6 lg:px-8 lg:pb-12">{children}</main>
       </div>
 
       {/* Mobile bottom nav */}
