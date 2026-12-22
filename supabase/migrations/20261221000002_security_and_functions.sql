@@ -653,9 +653,10 @@ create trigger saves_count after insert or delete on public.saves for each row e
 grant usage on schema public to anon, authenticated;
 grant select on all tables in schema public to anon;
 grant select, insert, update, delete on all tables in schema public to authenticated;
-grant execute on function public.send_friend_request, public.respond_friend_request, public.invite_to_activity,
-  public.respond_activity_invite, public.join_friend_task, public.free_busy, public.get_or_create_dm,
-  public.can_view, public.can_view_object, public.are_friends, public.is_blocked to authenticated;
+-- Policies call helper functions as the requesting role, so those roles need EXECUTE.
+-- Explicit so this works even when "Grant API access to new tables automatically" is off.
+grant execute on all functions in schema public to anon, authenticated;
+revoke execute on function public.notify from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Realtime

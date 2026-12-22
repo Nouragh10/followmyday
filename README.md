@@ -40,7 +40,7 @@ Anything not built yet is clearly labelled in the UI rather than pretending to w
 
 ### 1. Create a Supabase project
 
-1. Go to [supabase.com](https://supabase.com) → **New project**. Pick a region close to your users (for Saudi Arabia, `Middle East (Bahrain)` / `eu-central` are good choices).
+1. Go to [supabase.com](https://supabase.com) → **New project**. Supabase has no Middle East region, so for users in Saudi Arabia click **Need a specific region?** and pick **Central EU (Frankfurt)** or **South Asia (Mumbai)**. Under **Data access**, keep **Enable Data API** on (the app needs it). The migrations set their own grants and row-level security, so the other two boxes are optional.
 2. When it's ready, open **Project Settings → API** and copy:
    - **Project URL**
    - **anon public** key
