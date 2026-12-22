@@ -89,6 +89,8 @@ export function FriendPlanner({ friend, isFriend, sections: sectionsProp }: { fr
   }
   async function copyRoutine(r: Routine) {
     const sb = supabaseBrowser();
+    const { data: existing } = await sb.from("routines").select("id").eq("owner_id", profile.id).eq("source_routine_id", r.id).limit(1);
+    if (existing?.length) return toast.info("You already have a copy of this routine in Routines.");
     const { data: nr, error } = await sb.from("routines").insert({
       title: r.title, description: r.description, categories: r.categories, start_time: r.start_time, duration_min: r.duration_min, source_routine_id: r.id, visibility: "only_me",
     }).select("id").single();

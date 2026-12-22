@@ -121,12 +121,21 @@ export function DiscoverView() {
 
 function RoutineModal({ r, by, saved, onSave, onClose }: { r: Routine; by?: MiniProfile; saved: boolean; onSave: () => void; onClose: () => void }) {
   const toast = useToast();
-  const { refresh } = useApp();
+  const { refresh, profile } = useApp();
+  const isMine = r.owner_id === profile.id;
+  // Already copied? Then don't make another duplicate.
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  useEffect(() => {
+    if (isMine) return;
+    supabaseBrowser().from("routines").select("id").eq("owner_id", profile.id).eq("source_routine_id", r.id).limit(1)
+      .then(({ data }) => setCopiedId(data?.[0]?.id ?? null));
+  }, [r.id, profile.id, isMine]);
   const [copying, setCopying] = useState(false);
   const [using, setUsing] = useState(false);
   const steps = [...r.routine_steps].sort((a, b) => a.position - b.position);
   const base = timeToMin(r.start_time) ?? 420;
   async function copy() {
+    if (isMine || copiedId) return;
     setCopying(true);
     const sb = supabaseBrowser();
     try {
@@ -139,12 +148,14 @@ function RoutineModal({ r, by, saved, onSave, onClose }: { r: Routine; by?: Mini
         })));
         if (e2) { await sb.from("routines").delete().eq("id", data.id); throw e2; }
       }
-      toast.success("Copied to your routines. The original is unchanged."); refresh(); onClose();
+      toast.success("Copied to your Routines. The original is unchanged."); setCopiedId(data.id); refresh(); onClose();
     } catch (e) { toast.error(errorMessage(e)); } finally { setCopying(false); }
   }
   return (
     <Modal open onClose={onClose} title={r.title} size="lg" description={r.description ?? undefined}
-      footer={<><Button variant="secondary" onClick={onSave}><Bookmark className={cn("size-4", saved && "fill-current")} />{saved ? "Saved" : "Save"}</Button><Button variant="secondary" onClick={copy} loading={copying}><Copy className="size-4" />Copy routine</Button><Button onClick={() => setUsing(true)} disabled={!steps.length}><CalendarPlus className="size-4" />Use this routine</Button></>}>
+      footer={<>{!isMine && <Button variant="secondary" onClick={onSave}><Bookmark className={cn("size-4", saved && "fill-current")} />{saved ? "Saved" : "Save"}</Button>}{isMine ? <span className="mr-auto text-sm text-ink-muted">This is your routine</span>
+        : copiedId ? <Link href="/routines" className="mr-auto text-sm font-medium text-terracotta hover:underline">Already in your Routines</Link>
+        : <Button variant="secondary" onClick={copy} loading={copying}><Copy className="size-4" />Copy routine</Button>}<Button onClick={() => setUsing(true)} disabled={!steps.length}><CalendarPlus className="size-4" />Use this routine</Button></>}>
       <div className="relative mb-4 h-44 overflow-hidden rounded-2xl"><Image src={coverFor(r)} alt="" fill className="object-cover" sizes="700px" unoptimized={!!r.cover_url} /></div>
       <div className="mb-4 flex flex-wrap items-center gap-3 text-sm text-ink-soft">
         {by && <Link href={`/friends/${by.username}`} className="flex items-center gap-2 font-medium text-ink hover:underline"><Avatar src={by.avatar_url} name={nameOf(by)} size={28} />{nameOf(by)}</Link>}
