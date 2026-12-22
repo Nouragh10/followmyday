@@ -8,6 +8,7 @@ import { nameOf } from "@/lib/utils";
 import type { Friendship, Profile } from "@/lib/types";
 import { useApp } from "./AppContext";
 import { FriendActions, relationOf } from "./FriendActions";
+import { ShareProfileButton } from "@/components/ShareProfileButton";
 
 export function ProfileHeader({ person, isMe, friendship, following, counts }: {
   person: Profile; isMe: boolean; friendship: Friendship | null; following: boolean; counts: { followers: number; following: number };
@@ -30,7 +31,11 @@ export function ProfileHeader({ person, isMe, friendship, following, counts }: {
         </div>
         <div className="pt-3">
           {isMe ? (
-            <Link href="/settings?section=profile" className="inline-flex h-9 items-center gap-2 rounded-xl border border-terracotta/60 px-3 text-sm font-medium text-terracotta hover:bg-peach-soft"><Pencil className="size-4" />Edit Profile</Link>
+            <div className="flex flex-wrap gap-2">
+              <ShareProfileButton username={person.username!} name={nameOf(person)} />
+              <Link href={`/u/${person.username}`} className="inline-flex h-9 items-center rounded-xl px-3 text-sm font-medium text-ink-soft hover:bg-cream-2">Preview public page</Link>
+              <Link href="/settings?section=profile" className="inline-flex h-9 items-center gap-2 rounded-xl border border-terracotta/60 px-3 text-sm font-medium text-terracotta hover:bg-peach-soft"><Pencil className="size-4" />Edit Profile</Link>
+            </div>
           ) : <FriendActions person={person} relation={{ friendship, following }} onChange={refresh} size="sm" />}
         </div>
       </div>

@@ -36,7 +36,16 @@ export function Onboarding({ profile }: { profile: Profile }) {
   const [results, setResults] = useState<MiniProfile[]>([]);
   const [requested, setRequested] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  const [referrer, setReferrer] = useState<MiniProfile | null>(null);
   const sb = supabaseBrowser();
+
+  useEffect(() => {
+    let ref: string | null = null;
+    try { ref = localStorage.getItem("fmd.ref"); } catch {}
+    if (!ref) return;
+    sb.from("profiles").select("id,username,display_name,avatar_url").eq("username", ref).neq("id", profile.id).maybeSingle()
+      .then(({ data }) => setReferrer((data as MiniProfile) ?? null));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (step !== 7 || q.trim().length < 2) { setResults([]); return; }
@@ -83,6 +92,7 @@ export function Onboarding({ profile }: { profile: Profile }) {
   async function finish() {
     const { error } = await sb.from("profiles").update({ onboarded_at: new Date().toISOString() }).eq("id", profile.id);
     if (error) return toast.error(error.message);
+    try { localStorage.removeItem("fmd.ref"); } catch {}
     router.replace("/today");
     router.refresh();
   }
@@ -94,7 +104,7 @@ export function Onboarding({ profile }: { profile: Profile }) {
   }
 
   const optional = step > 0;
-  const inviteLink = typeof window !== "undefined" ? `${location.origin}/signup` : "";
+  const inviteLink = typeof window !== "undefined" ? `${location.origin}/u/${username}` : "";
 
   return (
     <div className="min-h-screen bg-cream">
@@ -170,6 +180,14 @@ export function Onboarding({ profile }: { profile: Profile }) {
         {step === 7 && <>
           <h1 className="text-4xl font-semibold">Find your friends</h1>
           <p className="mt-2 text-ink-soft">Planning is better together.</p>
+          {referrer && (
+            <div className="mt-6 flex items-center gap-3 rounded-2xl border border-terracotta/30 bg-peach-soft p-4">
+              <Avatar src={referrer.avatar_url} name={nameOf(referrer)} size={48} />
+              <span className="flex-1"><span className="block text-xs text-ink-muted">You joined through</span><b className="block">{nameOf(referrer)}</b><span className="text-sm text-ink-muted">@{referrer.username}</span></span>
+              <Button size="sm" variant={requested.includes(referrer.id) ? "ghost" : "primary"} disabled={requested.includes(referrer.id)} onClick={() => addFriend(referrer)}>
+                {requested.includes(referrer.id) ? <><Check className="size-4" />Sent</> : <><UserPlus className="size-4" />Add friend</>}</Button>
+            </div>
+          )}
           <div className="relative mt-8"><Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-ink-muted" />
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name or @username" className="pl-10" /></div>
           <ul className="mt-3 divide-y divide-line">{results.map((p) => (
@@ -180,7 +198,7 @@ export function Onboarding({ profile }: { profile: Profile }) {
           ))}</ul>
           <div className="mt-6 rounded-2xl border border-line bg-white/60 p-4">
             <p className="font-medium">Invite friends</p>
-            <p className="mb-3 text-sm text-ink-muted">Share this link, then ask them to search for @{username}.</p>
+            <p className="mb-3 text-sm text-ink-muted">Share your profile link. When friends join through it, you’re suggested as their first friend.</p>
             <div className="flex gap-2"><Input readOnly value={inviteLink} className="h-10 text-sm" aria-label="Invite link" />
               <Button variant="soft" className="h-10" onClick={() => navigator.clipboard?.writeText(inviteLink).then(() => toast.success("Link copied"))}><Copy className="size-4" /></Button></div>
           </div>

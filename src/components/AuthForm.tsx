@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff, Mail } from "lucide-react";
@@ -26,6 +26,12 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const [errors, setErrors] = useState<{ email?: string; password?: string; form?: string }>({});
   const [sent, setSent] = useState(false);
   const next = params.get("next") || "/today";
+
+  // Remember who shared their profile link, so onboarding can suggest them as a friend.
+  useEffect(() => {
+    const ref = params.get("ref");
+    if (ref && /^[a-z0-9_.]{3,24}$/i.test(ref)) { try { localStorage.setItem("fmd.ref", ref.toLowerCase()); } catch {} }
+  }, [params]);
 
   function validate() {
     const e: typeof errors = {};

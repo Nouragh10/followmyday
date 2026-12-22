@@ -55,7 +55,7 @@ export function FriendsPage({ friendships, people, following, followers }: {
   }, [q, tab, profile.id]);
 
   const selectedFriend = selected ? people[selected] : null;
-  const inviteLink = typeof window !== "undefined" ? `${location.origin}/signup?ref=${profile.username}` : "";
+  const inviteLink = typeof window !== "undefined" ? `${location.origin}/u/${profile.username}` : "";
 
   return (
     <div className="mx-auto max-w-[1400px]">
@@ -89,7 +89,7 @@ export function FriendsPage({ friendships, people, following, followers }: {
           </Card>
           <Card className="h-fit p-5">
             <h2 className="font-sans font-semibold">Invite friends</h2>
-            <p className="mt-1 text-sm text-ink-soft">Share your link. When they join, search for @{profile.username} to connect.</p>
+            <p className="mt-1 text-sm text-ink-soft">Share your profile link. When friends join through it, you’re suggested as their first friend.</p>
             <div className="mt-3 flex gap-2"><Input readOnly value={inviteLink} className="h-10 text-sm" aria-label="Invite link" />
               <Button size="sm" variant="soft" className="h-10" onClick={() => { navigator.clipboard?.writeText(inviteLink).then(() => toast.success("Link copied")); }}><Copy className="size-4" /></Button></div>
           </Card>
