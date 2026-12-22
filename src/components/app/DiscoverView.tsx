@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Bookmark, CalendarPlus, Check, Clock, Compass, Copy, Search, UserPlus, Users } from "lucide-react";
 import { Avatar, Button, Chip, EmptyState, ErrorState, Input, Modal, Pill, Skeleton, Tabs, useToast } from "@/components/ui";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -36,6 +37,19 @@ export function DiscoverView() {
   const [saved, setSaved] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<Routine | null>(null);
+  const params = useSearchParams();
+  const deepLink = params.get("routine");
+  // /discover?routine=<id> opens that routine directly (used by "Use routine" on public profiles)
+  useEffect(() => {
+    if (!deepLink || !/^[0-9a-f-]{36}$/i.test(deepLink)) return;
+    supabaseBrowser().from("routines").select("*, routine_steps(*)").eq("id", deepLink).maybeSingle().then(async ({ data }) => {
+      if (!data) return;
+      const r = data as Routine;
+      const owners = await getProfilesClient([r.owner_id]);
+      setPeople((m) => new Map([...m, ...owners]));
+      setOpen(r);
+    });
+  }, [deepLink]);
   const sb = supabaseBrowser();
 
   const load = useCallback(async () => {
