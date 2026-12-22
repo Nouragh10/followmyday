@@ -91,7 +91,10 @@ export function FriendPlanner({ friend, isFriend, sections: sectionsProp }: { fr
       title: r.title, description: r.description, categories: r.categories, start_time: r.start_time, duration_min: r.duration_min, source_routine_id: r.id, visibility: "only_me",
     }).select("id").single();
     if (error) return toast.error(errorMessage(error));
-    if (r.routine_steps.length) await sb.from("routine_steps").insert(r.routine_steps.map((s) => ({ routine_id: nr.id, title: s.title, duration_min: s.duration_min, start_offset_min: s.start_offset_min, position: s.position })));
+    if (r.routine_steps.length) {
+      const { error: e2 } = await sb.from("routine_steps").insert(r.routine_steps.map((s) => ({ routine_id: nr.id, title: s.title, duration_min: s.duration_min, start_offset_min: s.start_offset_min, position: s.position })));
+      if (e2) { await sb.from("routines").delete().eq("id", nr.id); return toast.error(errorMessage(e2)); }
+    }
     toast.success(`Copied “${r.title}” to your routines. The original stays untouched.`);
   }
 

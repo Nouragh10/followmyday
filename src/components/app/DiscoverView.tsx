@@ -130,7 +130,13 @@ function RoutineModal({ r, by, saved, onSave, onClose }: { r: Routine; by?: Mini
     try {
       const { data, error } = await sb.from("routines").insert({ title: r.title, description: r.description, categories: r.categories, start_time: r.start_time, duration_min: r.duration_min, source_routine_id: r.id, cover_url: r.cover_url, visibility: "only_me" }).select("id").single();
       if (error) throw error;
-      if (steps.length) { const { error: e2 } = await sb.from("routine_steps").insert(steps.map((s) => ({ ...s, routine_id: data.id }))); if (e2) throw e2; }
+      if (steps.length) {
+        // New rows for the copy: never reuse the original steps' ids.
+        const { error: e2 } = await sb.from("routine_steps").insert(steps.map((s) => ({
+          routine_id: data.id, title: s.title, start_offset_min: s.start_offset_min, duration_min: s.duration_min, position: s.position,
+        })));
+        if (e2) { await sb.from("routines").delete().eq("id", data.id); throw e2; }
+      }
       toast.success("Copied to your routines. The original is unchanged."); refresh(); onClose();
     } catch (e) { toast.error(errorMessage(e)); } finally { setCopying(false); }
   }
