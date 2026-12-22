@@ -74,6 +74,7 @@ export function NotificationsView({ items: initial, people, invites, requests }:
     const actor = n.actor_id ? people[n.actor_id] : null;
     if (["friend_request", "friend_accepted", "new_follower", "encouragement"].includes(n.type) && actor?.username) return `/friends/${actor.username}`;
     if (n.type.startsWith("activity")) return "/today";
+    if (n.object_type === "circle" && n.object_id) return `/circles/${n.object_id}`;
     return null;
   };
 

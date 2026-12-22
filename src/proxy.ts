@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 const APP_PREFIXES = ["/today", "/calendar", "/friends", "/discover", "/goals", "/routines", "/templates", "/spaces",
-  "/notifications", "/settings", "/profile", "/onboarding", "/messages"];
+  "/notifications", "/settings", "/profile", "/onboarding", "/messages", "/circles", "/vision"];
 
 /** Refreshes the Supabase session cookie and guards app routes. */
 export async function proxy(request: NextRequest) {

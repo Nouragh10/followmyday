@@ -161,7 +161,7 @@ AI assistant depends on tasks/events/goals + server API key.
 |---|---|---|
 | **1** | Full schema + RLS, landing page, auth, onboarding, app shell, Today dashboard, tasks (all fields + actions), create menu with forms, calendar (day/week/month, drag-drop, recurrence, filters, friend free/busy overlay), friends (requests, search, friend planner, likes, comments, encouragement, shared activities), notifications, privacy & settings, blocking/reporting, data export | Done |
 | **2** | Discover (Pinterest grid, tabs, categories, search), routine detail, Use This Routine wizard, templates library + publishing, spaces pages | Done |
-| **3** | Goals & habits pages (progress charts, consistency), accountability circles (check-ins, challenges, chat), vision boards, full profiles, messages | |
+| **3** | Goals & habits pages (progress charts, consistency), accountability circles (check-ins, challenges, chat), vision boards, full profiles, messages | Done |
 | **4** | AI planning assistant, Google/Apple Calendar sync, Stripe subscriptions, premium templates | Needs API keys / provider setup |
 
 Each phase ends with: typecheck + production build, migrations applied to a clean Postgres, RLS tests run as two different users, and a visual check of every page.

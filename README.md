@@ -64,6 +64,7 @@ In the Supabase dashboard → **SQL Editor**, run each file in `supabase/migrati
 1. `20261221000001_core_schema.sql` (tables)
 2. `20261221000002_security_and_functions.sql` (row-level security, permission-checked functions, triggers, realtime)
 3. `20261221000003_storage.sql` (image buckets and their policies)
+4. `20261222000004_phase3_social.sql` (circles, group chats, challenges, message inbox)
 
 ### 3. Configure auth
 
@@ -125,7 +126,9 @@ createdb fmd_test
 psql -d fmd_test -f supabase/tests/00_local_auth_stub.sql
 psql -d fmd_test -f supabase/migrations/20261221000001_core_schema.sql
 psql -d fmd_test -f supabase/migrations/20261221000002_security_and_functions.sql
+psql -d fmd_test -f supabase/migrations/20261222000004_phase3_social.sql
 psql -d fmd_test -f supabase/tests/rls_test.sql
+psql -d fmd_test -f supabase/tests/phase3_test.sql
 ```
 
 Errors in the output marked as RLS violations, "not friends", "plan can only be changed by billing" and "you can only message friends" are the expected denials.

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Bell, Calendar, ChevronDown, Compass, Folder, Home, Layers, LogOut, Menu as MenuIcon, Plus, Repeat, Search, Settings, Target, User, Users, X,
+  Bell, Calendar, ChevronDown, Compass, Folder, Home, ImageIcon, Layers, LogOut, Menu as MenuIcon, MessageCircle, Plus, Repeat, Search, Settings, Target, User, Users, UsersRound, X,
 } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { Avatar, Menu } from "@/components/ui";
@@ -14,6 +14,7 @@ import type { MiniProfile, Space } from "@/lib/types";
 import { useApp } from "./AppContext";
 import { CreateMenuButton, CreateModals } from "./CreateMenu";
 import { SpaceDialog } from "./SpaceDialog";
+import { useUnreadMessages } from "./Chat";
 import { SPACE_BG, SPACE_ICON } from "./spaceStyle";
 
 /** Small spinner shown inside a sidebar link while its page loads. */
@@ -27,12 +28,15 @@ const NAV = [
   { href: "/calendar", label: "Calendar", icon: Calendar },
   { href: "/friends", label: "Friends", icon: Users },
   { href: "/discover", label: "Discover", icon: Compass },
+  { href: "/messages", label: "Messages", icon: MessageCircle },
   { href: "/goals", label: "Goals & Habits", icon: Target },
+  { href: "/circles", label: "Circles", icon: UsersRound },
+  { href: "/vision", label: "Vision Board", icon: ImageIcon },
   { href: "/routines", label: "Routines", icon: Repeat },
   { href: "/templates", label: "Templates", icon: Layers },
 ];
 
-function Sidebar({ onNavigate, pendingRequests }: { onNavigate?: () => void; pendingRequests: number }) {
+function Sidebar({ onNavigate, pendingRequests, unreadMessages }: { onNavigate?: () => void; pendingRequests: number; unreadMessages: number }) {
   const pathname = usePathname();
   const { spaces } = useApp();
   const [spaceOpen, setSpaceOpen] = useState(false);
@@ -46,6 +50,7 @@ function Sidebar({ onNavigate, pendingRequests }: { onNavigate?: () => void; pen
               active ? "bg-peach font-medium text-terracotta-dark" : "text-ink-soft hover:bg-cream-2 hover:text-ink")}>
             <n.icon className="size-[19px]" strokeWidth={1.8} />{n.label}
             {n.href === "/friends" && pendingRequests > 0 && <span className="ml-auto rounded-full bg-terracotta px-1.5 text-xs text-white">{pendingRequests}</span>}
+            {n.href === "/messages" && unreadMessages > 0 && <span className="ml-auto rounded-full bg-terracotta px-1.5 text-xs text-white">{unreadMessages > 99 ? "99+" : unreadMessages}</span>}
             <PendingHint />
           </Link>
         );
@@ -148,7 +153,7 @@ function NotificationBell({ initialUnread }: { initialUnread: number }) {
     return () => { sb.removeChannel(ch); };
   }, [profile.id]);
   return (
-    <Link href="/notifications" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`} className="relative grid size-10 place-items-center rounded-full text-ink-soft hover:bg-cream-2 hover:text-ink">
+    <Link href="/notifications" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`} className="relative grid size-9 sm:size-10 place-items-center rounded-full text-ink-soft hover:bg-cream-2 hover:text-ink">
       <Bell className="size-5" strokeWidth={1.8} />
       {unread > 0 && <span className="absolute top-1.5 right-1.5 grid min-w-4 place-items-center rounded-full bg-terracotta px-1 text-[10px] font-semibold text-white ring-2 ring-cream">{unread > 9 ? "9+" : unread}</span>}
     </Link>
@@ -161,6 +166,7 @@ export function AppShell({ children, unread, pendingRequests }: { children: Reac
   const pathname = usePathname();
   const [drawer, setDrawer] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const unreadMessages = useUnreadMessages();
   useEffect(() => { setDrawer(false); setSearchOpen(false); }, [pathname]);
 
   async function signOut() {
@@ -173,18 +179,22 @@ export function AppShell({ children, unread, pendingRequests }: { children: Reac
     <div className="min-h-screen bg-cream">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-xl focus:bg-white focus:px-4 focus:py-2">Skip to content</a>
       <header className="sticky top-0 z-30 border-b border-line bg-cream/90 backdrop-blur">
-        <div className="flex h-16 items-center gap-3 px-4 lg:px-6">
-          <button className="grid size-10 place-items-center rounded-full text-ink-soft hover:bg-cream-2 lg:hidden" onClick={() => setDrawer(true)} aria-label="Open menu"><MenuIcon className="size-5" /></button>
-          <div className="min-w-0 lg:w-[244px]"><Logo href="/today" /></div>
+        <div className="flex h-16 items-center gap-0.5 px-2 min-[380px]:gap-1 min-[380px]:px-3 sm:gap-3 sm:px-4 lg:px-6">
+          <button className="grid size-9 place-items-center rounded-full text-ink-soft hover:bg-cream-2 sm:size-10 lg:hidden" onClick={() => setDrawer(true)} aria-label="Open menu"><MenuIcon className="size-5" /></button>
+          <div className="min-w-0 pl-0.5 lg:w-[244px]"><Logo href="/today" /></div>
           <div className="hidden flex-1 justify-center sm:flex"><GlobalSearch /></div>
           <span className="flex-1 sm:hidden" />
-          <button className="grid size-10 place-items-center rounded-full text-ink-soft hover:bg-cream-2 sm:hidden" onClick={() => setSearchOpen((o) => !o)}
+          <button className="grid size-9 place-items-center rounded-full text-ink-soft hover:bg-cream-2 sm:hidden" onClick={() => setSearchOpen((o) => !o)}
             aria-label={searchOpen ? "Close search" : "Search"} aria-expanded={searchOpen}>{searchOpen ? <X className="size-5" /> : <Search className="size-5" />}</button>
           <CreateMenuButton className="hidden md:inline-flex" />
+          <Link href="/messages" aria-label={`Messages${unreadMessages ? `, ${unreadMessages} unread` : ""}`} className="relative grid size-9 place-items-center rounded-full text-ink-soft hover:bg-cream-2 hover:text-ink sm:size-10">
+            <MessageCircle className="size-5" strokeWidth={1.8} />
+            {unreadMessages > 0 && <span className="absolute top-1.5 right-1.5 grid min-w-4 place-items-center rounded-full bg-terracotta px-1 text-[10px] font-semibold text-white ring-2 ring-cream">{unreadMessages > 9 ? "9+" : unreadMessages}</span>}
+          </Link>
           <NotificationBell initialUnread={unread} />
           <Menu trigger={(p) => (
             <button {...p} className="flex items-center gap-1 rounded-full p-0.5 hover:bg-cream-2" aria-label="Account menu">
-              <Avatar src={profile.avatar_url} name={nameOf(profile)} size={38} /><ChevronDown className="hidden size-4 text-ink-soft sm:block" />
+              <Avatar src={profile.avatar_url} name={nameOf(profile)} size={36} /><ChevronDown className="hidden size-4 text-ink-soft sm:block" />
             </button>
           )} items={[
             { label: "My profile", icon: User, onSelect: () => router.push(`/friends/${profile.username}`) },
@@ -198,14 +208,14 @@ export function AppShell({ children, unread, pendingRequests }: { children: Reac
 
       <div className="flex">
         <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-[270px] shrink-0 border-r border-line lg:block">
-          <Sidebar pendingRequests={pendingRequests} />
+          <Sidebar pendingRequests={pendingRequests} unreadMessages={unreadMessages} />
         </aside>
         {drawer && (
           <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
             <div className="absolute inset-0 bg-ink/30" onClick={() => setDrawer(false)} />
             <div className="animate-fade-up absolute inset-y-0 left-0 w-[280px] bg-cream shadow-[var(--shadow-lift)]">
               <div className="flex h-16 items-center justify-between px-5"><Logo href="/today" /><button aria-label="Close menu" onClick={() => setDrawer(false)} className="grid size-9 place-items-center rounded-full hover:bg-cream-2"><X className="size-5" /></button></div>
-              <div className="h-[calc(100%-4rem)]"><Sidebar onNavigate={() => setDrawer(false)} pendingRequests={pendingRequests} /></div>
+              <div className="h-[calc(100%-4rem)]"><Sidebar onNavigate={() => setDrawer(false)} pendingRequests={pendingRequests} unreadMessages={unreadMessages} /></div>
             </div>
           </div>
         )}

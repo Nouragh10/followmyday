@@ -1,17 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { format } from "date-fns";
 import {
-  Ban, Check, Clock, Flag, MessageSquare, MoreHorizontal, PartyPopper, Send, UserCheck, UserMinus, UserPlus, X, CalendarPlus,
+  Ban, Check, Clock, Flag, MessageSquare, MoreHorizontal, PartyPopper, UserCheck, UserMinus, UserPlus, X, CalendarPlus,
 } from "lucide-react";
-import { Button, ConfirmDialog, Field, IconButton, Input, Menu, Modal, Skeleton, Textarea, useToast } from "@/components/ui";
+import { Button, ConfirmDialog, Field, IconButton, Menu, Modal, Skeleton, Textarea, useToast } from "@/components/ui";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { cn, errorMessage, nameOf } from "@/lib/utils";
+import { errorMessage, nameOf } from "@/lib/utils";
 import type { Friendship, MiniProfile } from "@/lib/types";
 import { useApp } from "./AppContext";
 import { EncourageDialog } from "./FriendPlanner";
+import { ChatPane } from "./Chat";
 
 export type Relation = { friendship: Friendship | null; following: boolean };
 
@@ -107,66 +108,20 @@ export function ReportDialog({ targetType, targetId, label, onClose }: { targetT
   );
 }
 
-type Msg = { id: string; body: string; sender_id: string; created_at: string };
-/** Direct messages with a friend, live via Supabase Realtime. */
+/** Direct messages with a friend, in a popup. The full inbox lives at /messages. */
 export function ChatDialog({ friend, onClose }: { friend: MiniProfile; onClose: () => void }) {
-  const { profile } = useApp();
   const toast = useToast();
   const [thread, setThread] = useState<string | null>(null);
-  const [msgs, setMsgs] = useState<Msg[] | null>(null);
-  const [draft, setDraft] = useState("");
-  const [sending, setSending] = useState(false);
-  const end = useRef<HTMLDivElement>(null);
-
-  const load = useCallback(async (th: string) => {
-    const { data } = await supabaseBrowser().from("messages").select("*").eq("thread_id", th).order("created_at").limit(200);
-    setMsgs((data as Msg[]) ?? []);
-  }, []);
-
   useEffect(() => {
-    const sb = supabaseBrowser();
-    sb.rpc("get_or_create_dm", { p_user: friend.id }).then(({ data, error }) => {
+    supabaseBrowser().rpc("get_or_create_dm", { p_user: friend.id }).then(({ data, error }) => {
       if (error) { toast.error(errorMessage(error)); onClose(); return; }
-      setThread(data as string); load(data as string);
+      setThread(data as string);
     });
   }, [friend.id]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    if (!thread) return;
-    const sb = supabaseBrowser();
-    const ch = sb.channel(`dm-${thread}`).on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `thread_id=eq.${thread}` },
-      (p) => setMsgs((m) => m && !m.some((x) => x.id === (p.new as Msg).id) ? [...m, p.new as Msg] : m)).subscribe();
-    return () => { sb.removeChannel(ch); };
-  }, [thread]);
-  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [msgs]);
-
-  async function send() {
-    if (!draft.trim() || !thread) return;
-    setSending(true);
-    const { data, error } = await supabaseBrowser().from("messages").insert({ thread_id: thread, body: draft.trim() }).select().single();
-    setSending(false);
-    if (error) return toast.error(errorMessage(error));
-    setMsgs((m) => m && !m.some((x) => x.id === data.id) ? [...m, data as Msg] : m); setDraft("");
-  }
-
   return (
-    <Modal open onClose={onClose} title={nameOf(friend)} size="md">
-      <div className="flex h-[50vh] flex-col">
-        <div className="scrollbar-thin flex-1 space-y-2 overflow-y-auto py-2">
-          {msgs === null ? <Skeleton className="h-10" /> : msgs.length === 0 ? <p className="py-10 text-center text-sm text-ink-muted">Say hi to {nameOf(friend)} 👋</p> : msgs.map((m) => (
-            <div key={m.id} className={cn("flex", m.sender_id === profile.id ? "justify-end" : "justify-start")}>
-              <div className={cn("max-w-[75%] rounded-2xl px-3.5 py-2 text-[15px]", m.sender_id === profile.id ? "rounded-br-md bg-terracotta text-white" : "rounded-bl-md bg-cream-2")}>
-                {m.body}<span className={cn("ml-2 text-[10px]", m.sender_id === profile.id ? "text-white/70" : "text-ink-muted")}>{format(new Date(m.created_at), "h:mm a")}</span>
-              </div>
-            </div>
-          ))}
-          <div ref={end} />
-        </div>
-        <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex gap-2 border-t border-line pt-3">
-          <Input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Write a message…" maxLength={4000} disabled={!thread} />
-          <Button type="submit" loading={sending} disabled={!draft.trim()} aria-label="Send"><Send className="size-4" /></Button>
-        </form>
-      </div>
+    <Modal open onClose={onClose} title={nameOf(friend)} size="md"
+      description={<Link href={`/messages?with=${friend.id}`} className="text-terracotta hover:underline">Open in Messages</Link>}>
+      {thread ? <ChatPane threadId={thread} className="h-[55vh]" emptyText={`Say hi to ${nameOf(friend)} 👋`} /> : <Skeleton className="h-[55vh]" />}
     </Modal>
   );
 }

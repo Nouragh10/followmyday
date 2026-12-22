@@ -10,6 +10,8 @@ import type { Goal, Habit, HabitLog, MiniProfile } from "@/lib/types";
 import { useApp } from "./AppContext";
 import { HabitGrid } from "./HabitGrid";
 import { HABIT_ICONS } from "./CreateMenu";
+import { ProgressView } from "./ProgressView";
+import Link from "next/link";
 
 type Tab = "goals" | "habits" | "progress" | "accountability";
 type GoalRow = Goal & { goal_partners: { partner_id: string }[] };
@@ -166,22 +168,7 @@ export function GoalsView() {
             </div>
           ))}
 
-          {tab === "progress" && (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {[
-                ["Active goals", goals.filter((g) => !g.completed_at).length], ["Goals completed", goals.filter((g) => g.completed_at).length],
-                ["Habit check-ins (30d)", logs.filter((l) => l.date >= last30[0]).length], ["Longest current streak", Math.max(0, ...habits.map((h) => streak(logs, h.id)))],
-              ].map(([l, v]) => <Card key={l as string} className="p-5"><p className="text-sm text-ink-muted">{l}</p><p className="mt-1 font-serif text-4xl">{v}</p></Card>)}
-              <Card className="p-5 sm:col-span-2 lg:col-span-4">
-                <h2 className="mb-3 font-sans font-semibold">Daily habit check-ins, last 30 days</h2>
-                <div className="flex h-32 items-end gap-1">{last30.map((d) => {
-                  const n = logs.filter((l) => l.date === d).length;
-                  return <div key={d} className="flex flex-1 flex-col items-center justify-end" title={`${d}: ${n}`}><div className="w-full rounded-t bg-terracotta-light" style={{ height: `${habits.length ? (n / habits.length) * 100 : 0}%`, minHeight: n ? 4 : 0 }} /></div>;
-                })}</div>
-                <p className="mt-2 text-xs text-ink-muted">Advanced analytics and habit insights are part of FollowMyDay Plus (coming soon).</p>
-              </Card>
-            </div>
-          )}
+          {tab === "progress" && <ProgressView goals={goals} habits={habits} logs={logs} />}
 
           {tab === "accountability" && (
             <div className="grid gap-5 lg:grid-cols-2">
@@ -195,7 +182,8 @@ export function GoalsView() {
               </Card>
               <Card className="p-5">
                 <h2 className="mb-1 font-sans font-semibold">Accountability circles</h2>
-                <p className="text-sm text-ink-muted">Private groups with weekly check-ins, shared challenges and group chat are coming in the next build phase. Until then, add friends as partners on any goal.</p>
+                <p className="text-sm text-ink-muted">Small private groups with weekly check-ins, shared challenges and a group chat.</p>
+                <Link href="/circles" className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-xl bg-terracotta px-4 text-sm font-medium text-white hover:bg-terracotta-dark"><Users className="size-4" />Go to Circles</Link>
               </Card>
             </div>
           )}
