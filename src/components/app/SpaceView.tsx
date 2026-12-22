@@ -9,7 +9,8 @@ import { Button, Card, CardHeader, ConfirmDialog, EmptyState, ErrorState, IconBu
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { eventOccurrences, daysBetween, sortByTime, usePlanner, type TaskOccurrence } from "@/lib/planner";
 import { cn, errorMessage, formatTime, minToTime, toDateKey } from "@/lib/utils";
-import type { Space } from "@/lib/types";
+import type { Space, Task } from "@/lib/types";
+import { occursOn } from "@/lib/recurrence";
 import { useApp } from "./AppContext";
 import { HabitGrid } from "./HabitGrid";
 import { SpaceDialog } from "./SpaceDialog";
@@ -30,9 +31,21 @@ export function SpaceView({ space }: { space: Space }) {
   const Icon = SPACE_ICON[space.icon] ?? SPACE_ICON.folder;
   const d = { space_id: space.id };
 
+  // Repeating tasks show their next day that isn't done yet (today if it's still open).
+  const nextOpenDay = (t: Task) => {
+    for (let i = 0; i <= 366; i++) {
+      const day = addDays(today, i);
+      if (occursOn(t.date, t.recurrence, day) && !data.completions.has(`${t.id}|${toDateKey(day)}`)) return toDateKey(day);
+    }
+    return null;
+  };
   const open: TaskOccurrence[] = data.tasks.filter((t) => t.status !== "done" || t.recurrence)
-    .map((t) => ({ task: t, date: t.date ?? toDateKey(today), done: false, key: t.id }))
-    .sort((a, b) => (a.task.date ?? "9999").localeCompare(b.task.date ?? "9999") || sortByTime(a, b));
+    .flatMap((t) => {
+      if (!t.recurrence) return [{ task: t, date: t.date ?? toDateKey(today), done: false, key: t.id }];
+      const date = nextOpenDay(t);
+      return date ? [{ task: t, date, done: false, key: `${t.id}|${date}` }] : [];
+    })
+    .sort((a, b) => (a.task.date ? a.date : "9999").localeCompare(b.task.date ? b.date : "9999") || sortByTime(a, b));
   const doneTasks = data.tasks.filter((t) => t.status === "done" && !t.recurrence);
   const events = eventOccurrences(data, daysBetween(today, addDays(today, 30))).slice(0, 6);
   const [spaceGoals, setSpaceGoals] = useState<{ id: string; title: string; current_value: number; target_value: number | null }[] | null>(null);

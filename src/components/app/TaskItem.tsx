@@ -34,7 +34,8 @@ export function useTaskActions(onChange: () => void) {
       if (o.task.recurrence) {
         return o.done
           ? run(sb.from("task_completions").delete().eq("task_id", o.task.id).eq("date", o.date))
-          : run(sb.from("task_completions").insert({ task_id: o.task.id, date: o.date }));
+          // Already marked done for that day (e.g. a quick double tap)? Then there's nothing to add.
+          : run(sb.from("task_completions").upsert({ task_id: o.task.id, date: o.date }, { onConflict: "task_id,date", ignoreDuplicates: true }));
       }
       return run(sb.from("tasks").update({ status: o.done ? "todo" : "done" }).eq("id", o.task.id));
     },
