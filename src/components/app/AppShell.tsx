@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Bell, Calendar, ChevronDown, Compass, Folder, Home, Layers, LogOut, Menu as MenuIcon, Plus, Search, Settings, Target, User, Users, X,
+  Bell, Calendar, ChevronDown, Compass, Folder, Home, Layers, LogOut, Menu as MenuIcon, Plus, Repeat, Search, Settings, Target, User, Users, X,
 } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { Avatar, Menu } from "@/components/ui";
@@ -28,6 +28,7 @@ const NAV = [
   { href: "/friends", label: "Friends", icon: Users },
   { href: "/discover", label: "Discover", icon: Compass },
   { href: "/goals", label: "Goals & Habits", icon: Target },
+  { href: "/routines", label: "Routines", icon: Repeat },
   { href: "/templates", label: "Templates", icon: Layers },
 ];
 

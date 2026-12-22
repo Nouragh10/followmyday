@@ -10,6 +10,7 @@ import { categoryStyle, ENCOURAGEMENTS } from "@/lib/constants";
 import { cn, errorMessage, formatTime, nameOf, toDateKey } from "@/lib/utils";
 import type { EventItem, Goal, Habit, HabitLog, MiniProfile, Task } from "@/lib/types";
 import { useApp } from "./AppContext";
+import { UseRoutineDialog } from "./UseRoutineDialog";
 import { FriendsActivity } from "./FriendsActivity";
 import { HabitGrid } from "./HabitGrid";
 
@@ -27,6 +28,7 @@ export function FriendPlanner({ friend, isFriend, sections: sectionsProp }: { fr
   const [likes, setLikes] = useState<Map<string, { n: number; mine: boolean }>>(new Map());
   const [error, setError] = useState<string | null>(null);
   const [commentFor, setCommentFor] = useState<Task | null>(null);
+  const [using, setUsing] = useState<Routine | null>(null);
   const today = new Date();
   const weekStart = startOfWeek(today, { weekStartsOn: 1 });
   const isMe = friend.id === profile.id;
@@ -83,7 +85,7 @@ export function FriendPlanner({ friend, isFriend, sections: sectionsProp }: { fr
   async function saveRoutine(r: Routine) {
     const { error } = await supabaseBrowser().from("saves").insert({ object_type: "routine", object_id: r.id });
     if (error && !/duplicate/.test(error.message)) return toast.error(errorMessage(error));
-    toast.success("Routine saved");
+    toast.success("Saved to your Routines");
   }
   async function copyRoutine(r: Routine) {
     const sb = supabaseBrowser();
@@ -177,10 +179,13 @@ export function FriendPlanner({ friend, isFriend, sections: sectionsProp }: { fr
                   <p className="font-medium">{r.title}</p>
                   <p className="text-xs text-ink-muted">{r.routine_steps.length} steps{r.duration_min ? ` · ${r.duration_min} min` : ""}{r.start_time ? ` · from ${formatTime(r.start_time)}` : ""}</p>
                   <ol className="mt-2 space-y-0.5 text-sm text-ink-soft">{r.routine_steps.sort((a, b) => a.position - b.position).slice(0, 4).map((s, i) => <li key={i}>{i + 1}. {s.title}</li>)}</ol>
-                  {!isMe && <div className="mt-3 flex gap-2">
-                    <Button size="sm" variant="soft" onClick={() => saveRoutine(r)}><Bookmark className="size-4" />Save</Button>
-                    <Button size="sm" variant="secondary" onClick={() => copyRoutine(r)}><Copy className="size-4" />Copy</Button>
-                  </div>}
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Button size="sm" onClick={() => setUsing(r)} disabled={!r.routine_steps.length}>Use</Button>
+                    {!isMe && <>
+                      <Button size="sm" variant="soft" onClick={() => saveRoutine(r)}><Bookmark className="size-4" />Save</Button>
+                      <Button size="sm" variant="secondary" onClick={() => copyRoutine(r)}><Copy className="size-4" />Copy</Button>
+                    </>}
+                  </div>
                 </Card>
               ))}
             </div>
@@ -190,6 +195,7 @@ export function FriendPlanner({ friend, isFriend, sections: sectionsProp }: { fr
         </div>
       )}
       {commentFor && <CommentsDialog task={commentFor} onClose={() => setCommentFor(null)} />}
+      {using && <UseRoutineDialog routine={using} onClose={() => setUsing(null)} />}
     </div>
   );
 }

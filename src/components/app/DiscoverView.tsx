@@ -3,13 +3,14 @@
 import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Bookmark, Check, Clock, Compass, Copy, Search, UserPlus, Users } from "lucide-react";
+import { Bookmark, CalendarPlus, Check, Clock, Compass, Copy, Search, UserPlus, Users } from "lucide-react";
 import { Avatar, Button, Chip, EmptyState, ErrorState, Input, Modal, Pill, Skeleton, Tabs, useToast } from "@/components/ui";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { getProfilesClient } from "@/lib/clientQueries";
 import { cn, errorMessage, formatTime, minToTime, nameOf, timeToMin } from "@/lib/utils";
 import type { MiniProfile } from "@/lib/types";
 import { useApp } from "./AppContext";
+import { UseRoutineDialog } from "./UseRoutineDialog";
 
 const CATS = ["Productivity", "University", "Career", "Fitness", "Wellness", "Personal Development", "Travel", "Finance", "Morning Routines", "Weekly Resets", "Ramadan Planning"];
 const FALLBACK: Record<string, string> = {
@@ -59,7 +60,7 @@ export function DiscoverView() {
     setSaved((s) => { const n = new Set(s); if (on) n.delete(r.id); else n.add(r.id); return n; });
     const { error } = on ? await sb.from("saves").delete().eq("user_id", profile.id).eq("object_type", "routine").eq("object_id", r.id)
       : await sb.from("saves").insert({ object_type: "routine", object_id: r.id });
-    if (error) { toast.error(errorMessage(error)); load(); } else toast.success(on ? "Removed from saved" : "Saved");
+    if (error) { toast.error(errorMessage(error)); load(); } else toast.success(on ? "Removed from saved" : "Saved to your Routines");
   }
 
   const comingSoon = tab === "templates" || tab === "goals" || tab === "habits";
@@ -122,6 +123,7 @@ function RoutineModal({ r, by, saved, onSave, onClose }: { r: Routine; by?: Mini
   const toast = useToast();
   const { refresh } = useApp();
   const [copying, setCopying] = useState(false);
+  const [using, setUsing] = useState(false);
   const steps = [...r.routine_steps].sort((a, b) => a.position - b.position);
   const base = timeToMin(r.start_time) ?? 420;
   async function copy() {
@@ -142,7 +144,7 @@ function RoutineModal({ r, by, saved, onSave, onClose }: { r: Routine; by?: Mini
   }
   return (
     <Modal open onClose={onClose} title={r.title} size="lg" description={r.description ?? undefined}
-      footer={<><Button variant="secondary" onClick={onSave}><Bookmark className={cn("size-4", saved && "fill-current")} />{saved ? "Saved" : "Save"}</Button><Button onClick={copy} loading={copying}><Copy className="size-4" />Copy routine</Button></>}>
+      footer={<><Button variant="secondary" onClick={onSave}><Bookmark className={cn("size-4", saved && "fill-current")} />{saved ? "Saved" : "Save"}</Button><Button variant="secondary" onClick={copy} loading={copying}><Copy className="size-4" />Copy routine</Button><Button onClick={() => setUsing(true)} disabled={!steps.length}><CalendarPlus className="size-4" />Use this routine</Button></>}>
       <div className="relative mb-4 h-44 overflow-hidden rounded-2xl"><Image src={coverFor(r)} alt="" fill className="object-cover" sizes="700px" unoptimized={!!r.cover_url} /></div>
       <div className="mb-4 flex flex-wrap items-center gap-3 text-sm text-ink-soft">
         {by && <Link href={`/friends/${by.username}`} className="flex items-center gap-2 font-medium text-ink hover:underline"><Avatar src={by.avatar_url} name={nameOf(by)} size={28} />{nameOf(by)}</Link>}
@@ -155,7 +157,8 @@ function RoutineModal({ r, by, saved, onSave, onClose }: { r: Routine; by?: Mini
           <span className="flex-1 font-medium">{s.title}</span><span className="text-xs text-ink-muted">{s.duration_min} min</span>
         </li>
       ))}</ol>
-      <p className="mt-4 text-xs text-ink-muted">The full “Use This Routine” planner (pick dates, times and which steps to import) is coming in the next phase.</p>
+      <p className="mt-4 text-xs text-ink-muted">“Use this routine” adds these steps to your planner. “Copy routine” keeps your own editable copy under Routines.</p>
+      {using && <UseRoutineDialog routine={r} onClose={() => { setUsing(false); onClose(); }} />}
     </Modal>
   );
 }
