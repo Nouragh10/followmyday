@@ -10,6 +10,7 @@ import { currentUser, supabaseServer } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { cn, formatTime, minToTime, nameOf, timeToMin } from "@/lib/utils";
 import type { Goal, Profile } from "@/lib/types";
+import { isLocalCover, readStructure, templateCover, templateSummary, type Template } from "@/lib/templates";
 
 /**
  * Public, shareable profile. Anyone can open it, signed in or not.
@@ -20,7 +21,7 @@ type Routine = {
   id: string; title: string; description: string | null; cover_url: string | null; start_time: string | null;
   duration_min: number | null; categories: string[]; routine_steps: { title: string; position: number; start_offset_min: number }[];
 };
-type Tab = "overview" | "routines" | "goals";
+type Tab = "overview" | "routines" | "templates" | "goals";
 
 const COVER: Record<string, string> = {
   "Morning Routines": "friend-coffee.jpg", University: "study.jpg", Fitness: "fitness.jpg", Wellness: "fitness.jpg", Travel: "travel.jpg",
@@ -58,18 +59,21 @@ export default async function PublicProfile({ params, searchParams }: {
   const { supabase, person } = res;
   const user = await currentUser(supabase);
   const isMe = user?.id === person.id;
-  const tab: Tab = sp.tab === "routines" || sp.tab === "goals" ? sp.tab : "overview";
+  const tab: Tab = sp.tab === "routines" || sp.tab === "goals" || sp.tab === "templates" ? sp.tab : "overview";
   const sections = person.section_visibility ?? {};
   // Each item must itself be Public; a section switched to "Only me" hides it entirely.
   const showGoals = sections.goals !== "only_me";
   const showRoutines = sections.routines !== "only_me";
+  const showTemplates = sections.templates !== "only_me";
 
-  const [followers, following, goals, routines] = await Promise.all([
+  const [followers, following, goals, routines, templates] = await Promise.all([
     supabase.from("follows").select("follower_id", { count: "exact", head: true }).eq("following_id", person.id),
     supabase.from("follows").select("following_id", { count: "exact", head: true }).eq("follower_id", person.id),
     showGoals ? supabase.from("goals").select("*, milestones(*)").eq("owner_id", person.id).eq("visibility", "public").eq("archived", false).order("created_at", { ascending: false }).limit(12) : Promise.resolve({ data: [] }),
     showRoutines ? supabase.from("routines").select("id,title,description,cover_url,start_time,duration_min,categories,routine_steps(title,position,start_offset_min)").eq("owner_id", person.id).eq("visibility", "public").order("created_at", { ascending: false }).limit(12) : Promise.resolve({ data: [] }),
+    showTemplates ? supabase.from("templates").select("*").eq("owner_id", person.id).eq("visibility", "public").order("created_at", { ascending: false }).limit(12) : Promise.resolve({ data: [] }),
   ]);
+  const templateList = (templates.data as Template[]) ?? [];
   const goalList = (goals.data as Goal[]) ?? [];
   const routineList = (routines.data as Routine[]) ?? [];
   const first = (person.display_name || person.username || "them").split(" ")[0];
@@ -109,6 +113,30 @@ export default async function PublicProfile({ params, searchParams }: {
             {!full && <Link href={`${base}?tab=routines#r-${r.id}`} className="inline-flex h-9 items-center rounded-xl border border-terracotta/60 px-4 text-sm font-medium text-terracotta hover:bg-peach-soft">View routine</Link>}
             <Link href={routineHref(r)} className="inline-flex h-9 items-center rounded-xl bg-terracotta px-4 text-sm font-medium text-white hover:bg-terracotta-dark">Use routine</Link>
           </div>
+        </div>
+      </article>
+    );
+  };
+
+  const templateCard = (t: Template) => {
+    const st = readStructure(t.structure);
+    const tasks = [...st.tasks].sort((a, b) => (timeToMin(a.start_time) ?? 9999) - (timeToMin(b.start_time) ?? 9999));
+    return (
+      <article key={t.id} className="flex flex-col gap-4 rounded-[1.25rem] border border-line bg-white/75 p-4 shadow-[var(--shadow-soft)] sm:flex-row">
+        <div className="relative h-40 w-full shrink-0 overflow-hidden rounded-xl sm:h-auto sm:min-h-44 sm:w-36">
+          <Image src={templateCover(t)} alt="" fill className="object-cover" sizes="(max-width:640px) 100vw, 180px" unoptimized={!isLocalCover(t)} />
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <h3 className="text-xl leading-tight font-semibold">{t.title}</h3>
+          <p className="mt-1 text-sm text-ink-muted">{templateSummary(st)}</p>
+          <ul className="mt-3 space-y-1.5 text-sm">
+            {tasks.slice(0, 6).map((s, i) => (
+              <li key={i} className="flex gap-3"><span className="w-16 shrink-0 text-xs leading-5 text-ink-muted">{s.start_time ? formatTime(s.start_time) : "Any time"}</span><span className="flex-1">{s.title}</span></li>
+            ))}
+            {tasks.length > 6 && <li className="pl-[4.75rem] text-ink-muted">+{tasks.length - 6} more</li>}
+          </ul>
+          {t.description && <p className="mt-3 text-sm text-ink-soft">{t.description}</p>}
+          <div className="mt-4"><Link href={user ? `/discover?tab=templates&template=${t.id}` : joinHref} className="inline-flex h-9 items-center rounded-xl bg-terracotta px-4 text-sm font-medium text-white hover:bg-terracotta-dark">Use template</Link></div>
         </div>
       </article>
     );
@@ -219,7 +247,7 @@ export default async function PublicProfile({ params, searchParams }: {
 
         {/* Tabs */}
         <nav aria-label="Profile sections" className="mt-8 flex gap-1 overflow-x-auto border-b border-line sm:gap-2">
-          {([["overview", "Overview"], ["routines", "Routines"], ["goals", "Goals"]] as const).map(([id, label]) => (
+          {([["overview", "Overview"], ["routines", "Routines"], ["templates", "Templates"], ["goals", "Goals"]] as const).map(([id, label]) => (
             <Link key={id} href={id === "overview" ? base : `${base}?tab=${id}`} scroll={false} aria-current={tab === id ? "page" : undefined}
               className={cn("relative shrink-0 px-4 pt-2 pb-3 text-base transition sm:px-6", tab === id ? "font-semibold text-terracotta" : "text-ink-soft hover:text-ink")}>
               {label}
@@ -230,12 +258,13 @@ export default async function PublicProfile({ params, searchParams }: {
 
         {/* Content */}
         {tab === "overview" && (
-          (routineList.length || goalList.length) ? (
+          (routineList.length || goalList.length || templateList.length) ? (
             <div className="mt-7 grid gap-8 lg:grid-cols-[1.25fr_1fr]">
               <section>
                 <h2 className="mb-4 text-3xl font-semibold">Routines</h2>
                 <div className="space-y-4">{routineList.length ? routineList.slice(0, 2).map((r) => routineCard(r)) : empty("routines")}</div>
                 {routineList.length > 2 && <Link href={`${base}?tab=routines`} className="mt-4 inline-flex items-center gap-1 text-terracotta hover:underline">See all {routineList.length} routines <ArrowRight className="size-4" /></Link>}
+                {templateList.length > 0 && <Link href={`${base}?tab=templates`} className="mt-4 ml-4 inline-flex items-center gap-1 text-terracotta hover:underline">{templateList.length} day template{templateList.length > 1 ? "s" : ""} <ArrowRight className="size-4" /></Link>}
               </section>
               <section>
                 <h2 className="mb-4 text-3xl font-semibold">Goals</h2>
@@ -256,6 +285,9 @@ export default async function PublicProfile({ params, searchParams }: {
         )}
         {tab === "routines" && (
           <div className="mt-8 grid gap-5 lg:grid-cols-2">{routineList.length ? routineList.map((r) => routineCard(r, true)) : empty("routines")}</div>
+        )}
+        {tab === "templates" && (
+          <div className="mt-8 grid gap-5 lg:grid-cols-2">{templateList.length ? templateList.map((t) => templateCard(t)) : empty("templates")}</div>
         )}
         {tab === "goals" && (
           <div className="mt-8 grid gap-5 lg:grid-cols-2">{goalList.length ? goalList.map((g) => goalCard(g)) : empty("goals")}</div>

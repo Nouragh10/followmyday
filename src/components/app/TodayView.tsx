@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { addDays, addWeeks, format, isSameDay, startOfWeek } from "date-fns";
 import {
-  CalendarDays, CheckSquare, ChevronLeft, ChevronRight, Flame, LayoutGrid, MapPin, Pin, Plus, Sparkles, StickyNote, Users,
+  CalendarDays, CheckSquare, ChevronLeft, ChevronRight, Flame, Layers, LayoutGrid, MapPin, Pin, Plus, Sparkles, StickyNote, Users,
 } from "lucide-react";
 import { Button, Card, CardHeader, EmptyState, ErrorState, IconButton, ProgressRing, Skeleton, Tabs, Toggle, Modal } from "@/components/ui";
 import { daysBetween, eventOccurrences, sortByTime, taskOccurrences, usePlanner, type TaskOccurrence } from "@/lib/planner";
@@ -16,6 +16,7 @@ import { FriendsActivity } from "./FriendsActivity";
 import { HabitGrid } from "./HabitGrid";
 import { TaskItem, useTaskActions } from "./TaskItem";
 import { DayTimeline, DRAG_MIME } from "./Timeline";
+import { SaveTemplateDialog } from "./TemplateDialogs";
 
 const WIDGETS = [
   { id: "timeline", label: "Timeline" }, { id: "tasks", label: "Tasks" }, { id: "habits", label: "Weekly habits" },
@@ -31,6 +32,7 @@ export function TodayView() {
   const [day, setDay] = useState(() => new Date());
   const [hidden, setHidden] = useState<WidgetId[]>([]);
   const [customize, setCustomize] = useState(false);
+  const [savingTpl, setSavingTpl] = useState(false);
   useEffect(() => { try { setHidden(JSON.parse(localStorage.getItem(LAYOUT_KEY) || "[]")); } catch {} }, []);
   const setHiddenPersist = (h: WidgetId[]) => { setHidden(h); try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(h)); } catch {} };
   const show = (w: WidgetId) => !hidden.includes(w);
@@ -91,6 +93,7 @@ export function TodayView() {
           <IconButton label={view === "day" ? "Next day" : "Next week"} onClick={() => step(1)}><ChevronRight className="size-5" /></IconButton>
           {!isToday && <Button variant="secondary" size="sm" onClick={() => setDay(new Date())}>Today</Button>}
           <Button variant="ghost" size="sm" onClick={() => setCustomize(true)}><LayoutGrid className="size-4" />Customize</Button>
+          {view === "day" && <Button variant="ghost" size="sm" onClick={() => setSavingTpl(true)}><Layers className="size-4" />Save as template</Button>}
         </div>
       </div>
 
@@ -227,6 +230,7 @@ export function TodayView() {
         </div>
       )}
 
+      {savingTpl && <SaveTemplateDialog date={day} onClose={() => setSavingTpl(false)} />}
       <Modal open={customize} onClose={() => setCustomize(false)} title="Customize your dashboard" size="sm" description="Choose what shows on Today. Saved on this device."
         footer={<Button onClick={() => setCustomize(false)}>Done</Button>}>
         <ul className="divide-y divide-line">

@@ -12,6 +12,8 @@ import { cn, errorMessage, formatTime, minToTime, nameOf, timeToMin } from "@/li
 import type { MiniProfile } from "@/lib/types";
 import { useApp } from "./AppContext";
 import { UseRoutineDialog } from "./UseRoutineDialog";
+import { TemplateModal } from "./TemplateDialogs";
+import { isLocalCover, readStructure, templateCover, templateSummary, type Template } from "@/lib/templates";
 
 const CATS = ["Productivity", "University", "Career", "Fitness", "Wellness", "Personal Development", "Travel", "Finance", "Morning Routines", "Weekly Resets", "Ramadan Planning"];
 const FALLBACK: Record<string, string> = {
@@ -24,12 +26,15 @@ const TAG = ["bg-blush text-blush-ink", "bg-lavender text-lavender-ink", "bg-pea
 type Routine = { id: string; owner_id: string; title: string; description: string | null; cover_url: string | null; categories: string[]; start_time: string | null; duration_min: number | null; saves_count: number; created_at: string;
   routine_steps: { title: string; duration_min: number; start_offset_min: number; position: number }[] };
 type Tab = "for_you" | "routines" | "templates" | "goals" | "habits" | "creators" | "trending";
+const TABS: Tab[] = ["for_you", "routines", "templates", "goals", "habits", "creators", "trending"];
 
 /** Pinterest-style discovery of public routines. Only public items are returned by the database. */
 export function DiscoverView() {
   const { profile } = useApp();
   const toast = useToast();
-  const [tab, setTab] = useState<Tab>("for_you");
+  const params = useSearchParams();
+  const initialTab = params.get("tab");
+  const [tab, setTab] = useState<Tab>(TABS.includes(initialTab as Tab) ? (initialTab as Tab) : "for_you");
   const [cat, setCat] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [rows, setRows] = useState<Routine[] | null>(null);
@@ -37,7 +42,6 @@ export function DiscoverView() {
   const [saved, setSaved] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<Routine | null>(null);
-  const params = useSearchParams();
   const deepLink = params.get("routine");
   // /discover?routine=<id> opens that routine directly (used by "Use routine" on public profiles)
   useEffect(() => {
@@ -77,7 +81,7 @@ export function DiscoverView() {
     if (error) { toast.error(errorMessage(error)); load(); } else toast.success(on ? "Removed from saved" : "Saved to your Routines");
   }
 
-  const comingSoon = tab === "templates" || tab === "goals" || tab === "habits";
+  const comingSoon = tab === "goals" || tab === "habits";
 
   return (
     <div className="mx-auto max-w-[1400px]">
@@ -96,8 +100,8 @@ export function DiscoverView() {
       </div>
 
       {tab === "for_you" && !q && <CreatorsStrip cat={cat} onSeeAll={() => setTab("creators")} />}
-      {tab === "creators" ? <CreatorsGrid cat={cat} q={q} /> : comingSoon ? (
-        <EmptyState icon={Compass} title="Coming in the next phase" body="Public templates, goals and habits will appear here. Routines and creators are live now." action={<Button variant="soft" onClick={() => setTab("routines")}>Browse routines</Button>} />
+      {tab === "creators" ? <CreatorsGrid cat={cat} q={q} /> : tab === "templates" ? <TemplatesGrid cat={cat} q={q} /> : comingSoon ? (
+        <EmptyState icon={Compass} title="Coming in the next phase" body="Public goals and habits will appear here. Routines, templates and creators are live now." action={<Button variant="soft" onClick={() => setTab("routines")}>Browse routines</Button>} />
       ) : error ? <ErrorState message={error} onRetry={load} /> : rows === null ? (
         <div className="columns-1 gap-5 sm:columns-2 lg:columns-3 xl:columns-4">{[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="mb-5 h-64 break-inside-avoid" />)}</div>
       ) : rows.length === 0 ? (
@@ -280,5 +284,88 @@ function CreatorsStrip({ cat, onSeeAll }: { cat: string | null; onSeeAll: () => 
         {rows.map((c) => <div key={c.id} className="w-56 shrink-0"><CreatorCard c={c} following={following} setFollowing={setFollowing} /></div>)}
       </div>
     </section>
+  );
+}
+
+/* ------------------------------------------------------------- Templates */
+
+function TemplatesGrid({ cat, q }: { cat: string | null; q: string }) {
+  const { profile, version } = useApp();
+  const toast = useToast();
+  const params = useSearchParams();
+  const deepLink = params.get("template");
+  const [rows, setRows] = useState<Template[] | null>(null);
+  const [people, setPeople] = useState<Map<string, MiniProfile>>(new Map());
+  const [saved, setSaved] = useState<Set<string>>(new Set());
+  const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState<Template | null>(null);
+  const sb = supabaseBrowser();
+
+  // /discover?tab=templates&template=<id> opens one template directly
+  useEffect(() => {
+    if (!deepLink || !/^[0-9a-f-]{36}$/i.test(deepLink)) return;
+    sb.from("templates").select("*").eq("id", deepLink).maybeSingle().then(async ({ data }) => {
+      if (!data) return;
+      const owners = await getProfilesClient([data.owner_id]);
+      setPeople((m) => new Map([...m, ...owners]));
+      setOpen(data as Template);
+    });
+  }, [deepLink]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const load = useCallback(async () => {
+    setRows(null); setError(null);
+    let query = sb.from("templates").select("*").eq("visibility", "public").order("created_at", { ascending: false }).limit(60);
+    if (cat) query = query.contains("categories", [cat]);
+    if (q.trim()) query = query.ilike("title", `%${q.trim().replace(/[%_]/g, "")}%`);
+    const [{ data, error }, s] = await Promise.all([query, sb.from("saves").select("object_id").eq("user_id", profile.id).eq("object_type", "template")]);
+    if (error) return setError(error.message);
+    const list = (data as Template[]) ?? [];
+    setRows(list);
+    setSaved(new Set((s.data ?? []).map((x) => x.object_id)));
+    setPeople(await getProfilesClient(list.map((t) => t.owner_id)));
+  }, [cat, q, profile.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const t = setTimeout(load, q ? 250 : 0); return () => clearTimeout(t); }, [load, q, version]);
+
+  async function toggleSave(t: Template) {
+    if (t.owner_id === profile.id) return;
+    const on = saved.has(t.id);
+    setSaved((s) => { const n = new Set(s); if (on) n.delete(t.id); else n.add(t.id); return n; });
+    const { error } = on ? await sb.from("saves").delete().eq("user_id", profile.id).eq("object_type", "template").eq("object_id", t.id)
+      : await sb.from("saves").insert({ object_type: "template", object_id: t.id });
+    if (error) { toast.error(errorMessage(error)); load(); } else toast.success(on ? "Removed from saved" : "Saved to your Templates");
+  }
+
+  const modal = open && <TemplateModal t={open} by={people.get(open.owner_id)} saved={saved.has(open.id)} onSave={() => toggleSave(open)} onClose={() => setOpen(null)} />;
+  if (error) return <ErrorState message={error} onRetry={load} />;
+  if (rows === null) return <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-64" />)}{modal}</div>;
+  if (!rows.length) return (
+    <><EmptyState icon={Compass} title={q || cat ? "No templates match" : "No public templates yet"}
+      body={q || cat ? "Try another search or category." : <>Be the first: save a day you like under <Link href="/templates" className="text-terracotta hover:underline">Templates</Link> and publish it.</>} />{modal}</>
+  );
+  return (
+    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      {rows.map((t) => {
+        const by = people.get(t.owner_id);
+        const st = readStructure(t.structure);
+        const mine = t.owner_id === profile.id;
+        return (
+          <article key={t.id} className="group overflow-hidden rounded-[var(--radius-card)] border border-line bg-white/70 shadow-[var(--shadow-soft)] transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)]">
+            <button onClick={() => setOpen(t)} className="relative block h-40 w-full overflow-hidden" aria-label={`Open ${t.title}`}>
+              <Image src={templateCover(t)} alt="" fill className="object-cover transition duration-500 group-hover:scale-105" sizes="(max-width:640px) 100vw, 25vw" unoptimized={!isLocalCover(t)} />
+            </button>
+            <div className="p-4">
+              <div className="flex items-start justify-between gap-2">
+                <button onClick={() => setOpen(t)} className="text-left font-sans text-[17px] font-semibold hover:text-terracotta">{t.title}</button>
+                {!mine && <button onClick={() => toggleSave(t)} aria-pressed={saved.has(t.id)} aria-label={saved.has(t.id) ? "Unsave" : "Save"} className="shrink-0 text-ink-soft hover:text-terracotta">
+                  <Bookmark className={cn("size-5", saved.has(t.id) && "fill-terracotta text-terracotta")} /></button>}
+              </div>
+              <p className="mt-0.5 text-sm text-ink-muted">By {mine ? "you" : by?.display_name ?? by?.username ?? "Someone"} · {templateSummary(st)}</p>
+              <div className="mt-2.5 flex flex-wrap gap-1.5">{t.categories.slice(0, 3).map((c, j) => <Pill key={c} className={TAG[j % 3]}>{c}</Pill>)}</div>
+            </div>
+          </article>
+        );
+      })}
+      {modal}
+    </div>
   );
 }
